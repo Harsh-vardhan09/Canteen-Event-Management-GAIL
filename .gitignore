@@ -1,0 +1,66 @@
+## .NET / Visual Studio / Blazor
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio files
+.vs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+
+# Rider / VS Code
+.idea/
+.vscode/
+
+# Publish / packaging
+*.pubxml
+*.pubxml.user
+**/Properties/PublishProfiles/*.pubxml.user
+publish/
+PublishOutput/
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# Blazor / WASM
+**/wwwroot/_framework/
+**/wwwroot/_content/
+
+# ASP.NET Core secrets / config
+appsettings.*.json
+!appsettings.json
+!appsettings.Development.json
+secrets.json
+*.pfx
+
+# Rider/ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node (if any client tooling)
+node_modules/
+
+# Env files
+.env
+.env.*
