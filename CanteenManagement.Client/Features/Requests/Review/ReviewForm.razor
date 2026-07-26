@@ -1,0 +1,73 @@
+@page "/requests/review/{RequestId}"
+@attribute [Authorize(Roles = "Employee,Lead,HR")]
+@inject ReviewHandler Handler
+
+<PageTitle>Review @RequestId</PageTitle>
+
+<h1 class="h3">Review @RequestId</h1>
+
+@if (request is null)
+{
+    <p class="text-muted">This request doesn't exist or isn't yours.</p>
+    <a href="/requests/mine">Back to my requests</a>
+}
+else if (existing is not null)
+{
+    <div class="alert alert-info">You've already reviewed this request.</div>
+    <p>Rating: <span class="text-warning">@Stars(existing.Rating)</span></p>
+    @if (!string.IsNullOrEmpty(existing.Comment))
+    {
+        <p>@existing.Comment</p>
+    }
+    <a href="/requests/mine">Back to my requests</a>
+}
+else if (request.Status != CanteenManagement.Shared.Domain.RequestStatus.Completed)
+{
+    <div class="alert alert-warning">Only completed requests can be reviewed (this one is @request.Status).</div>
+    <a href="/requests/mine">Back to my requests</a>
+}
+else
+{
+    @if (Err is not null)
+    {
+        <div class="alert alert-danger">Couldn't save the review (@Err). Please try again.</div>
+    }
+    <form method="post" action="/requests/review" style="max-width:560px">
+        <AntiforgeryToken />
+        <input type="hidden" name="requestId" value="@RequestId" />
+        <div class="mb-3">
+            <label class="form-label d-block">Rating</label>
+            @for (var i = 1; i <= 5; i++)
+            {
+                var val = i;
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="rating" id="r@val" value="@val" required />
+                    <label class="form-check-label" for="r@val">@val</label>
+                </div>
+            }
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Comment</label>
+            <textarea name="comment" class="form-control" rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit review</button>
+        <a class="btn btn-outline-secondary" href="/requests/mine">Cancel</a>
+    </form>
+}
+
+@code {
+    [Parameter] public string RequestId { get; set; } = "";
+    [SupplyParameterFromQuery] public string? Err { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private CanteenManagement.Shared.Domain.EventRequest? request;
+    private CanteenManagement.Shared.Domain.RequestReview? existing;
+
+    private static string Stars(int rating) => new string('★', rating) + new string('☆', 5 - rating);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var empNo = (await AuthState!).User.FindFirst("emp_no")?.Value ?? "";
+        (request, existing) = await Handler.LoadAsync(RequestId, empNo);
+    }
+}

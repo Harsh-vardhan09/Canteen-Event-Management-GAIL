@@ -1,0 +1,59 @@
+@page "/admin/approvals"
+@attribute [Authorize(Roles = "Admin")]
+@inject MenuApprovalsHandler Handler
+
+<PageTitle>Menu approvals</PageTitle>
+
+<h1>Menu approvals</h1>
+
+@if (rows.Count == 0)
+{
+    <p class="text-muted">Nothing pending.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr><th>Caterer</th><th>Menu / Type</th><th>Item</th><th>Change</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in rows)
+            {
+                <tr>
+                    <td>@row.CatererName</td>
+                    <td>@row.MenuName / @row.MenuTypeName</td>
+                    <td>@row.Item.ItemName @(string.IsNullOrEmpty(row.Item.Size) ? "" : $"({row.Item.Size})")</td>
+                    <td>
+                        @if (row.OldPrice is decimal old)
+                        {
+                            <span class="badge text-bg-info me-1">Price change</span>
+                            <span><s class="text-muted">@old.ToString("0.00")</s> &rarr; <strong>@row.Item.Price.ToString("0.00")</strong></span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary me-1">New item</span>
+                            <span><strong>@row.Item.Price.ToString("0.00")</strong></span>
+                        }
+                    </td>
+                    <td class="d-flex gap-2 align-items-center">
+                        <PostButton Action="/admin/approval" Label="Approve" Css="btn-success"
+                                    Fields="@(new() { ["id"] = row.Item.ItemId, ["action"] = "approve" })" />
+                        <form method="post" action="/admin/approval" class="d-flex gap-1">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="id" value="@row.Item.ItemId" />
+                            <input type="hidden" name="action" value="reject" />
+                            <input name="reason" class="form-control form-control-sm" style="width:12rem" placeholder="Reason" required />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<PendingItemRow> rows = [];
+
+    protected override async Task OnInitializedAsync() => rows = await Handler.GetPendingAsync();
+}

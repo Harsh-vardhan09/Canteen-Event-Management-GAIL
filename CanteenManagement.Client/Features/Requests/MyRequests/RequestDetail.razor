@@ -1,0 +1,104 @@
+@page "/requests/view/{RequestId}"
+@attribute [Authorize(Roles = "Employee,Lead,HR,Admin")]
+@inject MyRequestsHandler Handler
+
+<PageTitle>Request @RequestId</PageTitle>
+
+@if (vm is null)
+{
+    <h1>Request not found</h1>
+    <p class="text-muted">This request doesn't exist or you don't have access to it.</p>
+    <a href="/requests/mine">Back to my requests</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h3">@vm.Request.RequestId</h1>
+        <span class="badge fs-6 @RequestStatusUi.Css(vm.Request.Status)">@vm.Request.Status</span>
+    </div>
+
+    <dl class="row" style="max-width:720px">
+        <dt class="col-sm-3">Title</dt><dd class="col-sm-9">@vm.Request.Title</dd>
+        <dt class="col-sm-3">When</dt><dd class="col-sm-9">@vm.Request.EventDate.ToString("yyyy-MM-dd") at @vm.Request.EventTime.ToString("HH:mm")</dd>
+        <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">@vm.VenueName</dd>
+        <dt class="col-sm-3">Meal type</dt><dd class="col-sm-9">@vm.MealType</dd>
+        <dt class="col-sm-3">Caterer</dt><dd class="col-sm-9">@vm.CatererName</dd>
+        <dt class="col-sm-3">Estimated cost</dt><dd class="col-sm-9">@vm.Request.EstimatedCost.ToString("0.00")</dd>
+    </dl>
+
+    <h5>Items</h5>
+    <table class="table table-sm" style="max-width:720px">
+        <thead><tr><th>Item</th><th>Size</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Line total</th></tr></thead>
+        <tbody>
+            @foreach (var i in vm.Items)
+            {
+                <tr>
+                    <td>@i.Name</td>
+                    <td>@i.Size</td>
+                    <td class="text-end">@i.Quantity</td>
+                    <td class="text-end">@i.UnitPrice.ToString("0.00")</td>
+                    <td class="text-end">@((i.Quantity * i.UnitPrice).ToString("0.00"))</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr><th colspan="4" class="text-end">Total</th><th class="text-end">@vm.Request.EstimatedCost.ToString("0.00")</th></tr>
+        </tfoot>
+    </table>
+
+    <h5>VIP guests</h5>
+    <table class="table table-sm" style="max-width:720px">
+        <thead><tr><th>Name</th><th>Designation</th><th>Organisation</th><th>Remarks</th></tr></thead>
+        <tbody>
+            @foreach (var v in vm.Vips)
+            {
+                <tr><td>@v.VipName</td><td>@v.Designation</td><td>@v.Organisation</td><td>@v.Remarks</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <h5>Approval trail</h5>
+    <table class="table table-sm" style="max-width:720px">
+        <thead><tr><th>Stage</th><th>Decision</th><th>By</th><th>When</th><th>Comment</th></tr></thead>
+        <tbody>
+            @foreach (var a in vm.Approvals)
+            {
+                <tr>
+                    <td>@a.Stage</td>
+                    <td><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></td>
+                    <td>@a.ActorName</td>
+                    <td>@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</td>
+                    <td>@a.Comment</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (vm.Review is not null)
+    {
+        <h5>Review</h5>
+        <p class="mb-1"><span class="text-warning fs-5">@Stars(vm.Review.Rating)</span> (@vm.Review.Rating / 5)</p>
+        @if (!string.IsNullOrEmpty(vm.Review.Comment))
+        {
+            <p>@vm.Review.Comment</p>
+        }
+        <p class="text-muted small">Reviewed @vm.Review.CreatedDate.ToString("yyyy-MM-dd")</p>
+    }
+
+    <a href="/requests/mine">Back to my requests</a>
+}
+
+@code {
+    private static string Stars(int rating) => new string('★', rating) + new string('☆', 5 - rating);
+
+    [Parameter] public string RequestId { get; set; } = "";
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private RequestDetailVm? vm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState!).User;
+        var empNo = user.FindFirst("emp_no")?.Value ?? "";
+        vm = await Handler.GetDetailAsync(RequestId, empNo, user.IsInRole("Admin"));
+    }
+}

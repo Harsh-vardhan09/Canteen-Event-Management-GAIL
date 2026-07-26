@@ -1,0 +1,42 @@
+@* Read-only full detail of a request. Expects Includes: Initiator, Venue, MealTypeMenu, Caterer, Vips, Items.Item. *@
+
+<dl class="row mb-2" style="max-width:720px">
+    <dt class="col-sm-3">Title</dt><dd class="col-sm-9">@Request.Title</dd>
+    <dt class="col-sm-3">Initiator</dt><dd class="col-sm-9">@Request.Initiator.EmpName (grade @Request.Initiator.Grade)</dd>
+    <dt class="col-sm-3">When</dt><dd class="col-sm-9">@Request.EventDate.ToString("yyyy-MM-dd") at @Request.EventTime.ToString("HH:mm")</dd>
+    <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">@Request.Venue.VenueName</dd>
+    <dt class="col-sm-3">Meal type</dt><dd class="col-sm-9">@Request.MealTypeMenu.MenuName</dd>
+    <dt class="col-sm-3">Caterer</dt><dd class="col-sm-9">@Request.Caterer.CatererName</dd>
+</dl>
+
+<table class="table table-sm mb-2" style="max-width:720px">
+    <thead><tr><th>Item</th><th>Size</th><th class="text-end">Qty</th><th class="text-end">Unit</th><th class="text-end">Line</th></tr></thead>
+    <tbody>
+        @foreach (var i in Request.Items)
+        {
+            <tr>
+                <td>@i.Item.ItemName</td>
+                <td>@i.Item.Size</td>
+                <td class="text-end">@i.Quantity</td>
+                <td class="text-end">@i.UnitPriceSnapshot.ToString("0.00")</td>
+                <td class="text-end">@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</td>
+            </tr>
+        }
+    </tbody>
+    <tfoot><tr><th colspan="4" class="text-end">Estimated cost</th><th class="text-end">@Request.EstimatedCost.ToString("0.00")</th></tr></tfoot>
+</table>
+
+@if (Request.Vips.Count > 0)
+{
+    <p class="mb-1"><strong>VIP guests:</strong></p>
+    <ul class="mb-0">
+        @foreach (var v in Request.Vips)
+        {
+            <li>@v.VipName@(string.IsNullOrEmpty(v.Designation) ? "" : $", {v.Designation}")@(string.IsNullOrEmpty(v.Organisation) ? "" : $" ({v.Organisation})")</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public EventRequest Request { get; set; } = null!;
+}

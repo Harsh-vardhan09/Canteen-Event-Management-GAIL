@@ -1,0 +1,46 @@
+@page "/admin/venues"
+@attribute [Authorize(Roles = "Admin")]
+@inject ManageVenuesHandler Handler
+
+<PageTitle>Manage venues</PageTitle>
+
+<h1>Venues</h1>
+
+<table class="table table-sm align-middle">
+    <thead><tr><th>Name &amp; location (edit inline)</th><th style="width:1%"></th></tr></thead>
+    <tbody>
+        @foreach (var v in venues)
+        {
+            <tr>
+                <td>
+                    <form method="post" action="/admin/venue/save" class="d-flex gap-2">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="id" value="@v.VenueId" />
+                        <input name="name" value="@v.VenueName" class="form-control form-control-sm" required />
+                        <input name="location" value="@v.Location" class="form-control form-control-sm" required />
+                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <PostButton Action="/admin/venue/delete" Label="Delete" Css="btn-outline-danger"
+                                Fields="@(new() { ["id"] = v.VenueId })" />
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Add venue</h5>
+<form method="post" action="/admin/venue/save" class="d-flex gap-2" style="max-width:640px">
+    <AntiforgeryToken />
+    <input type="hidden" name="id" value="0" />
+    <input name="name" class="form-control form-control-sm" placeholder="Name" required />
+    <input name="location" class="form-control form-control-sm" placeholder="Location" required />
+    <button type="submit" class="btn btn-sm btn-success">Add venue</button>
+</form>
+
+@code {
+    private List<Venue> venues = [];
+
+    protected override async Task OnInitializedAsync() => venues = await Handler.GetAllAsync();
+}

@@ -1,0 +1,56 @@
+@page "/login"
+@layout AuthLayout
+
+<PageTitle>Sign in</PageTitle>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Sign in</h5>
+
+        @if (Message is not null)
+        {
+            <div class="alert @AlertClass" role="alert">@Message</div>
+        }
+
+        <form method="post" action="/auth/login">
+            <AntiforgeryToken />
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input name="username" class="form-control" required autofocus />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input name="password" type="password" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+        </form>
+
+        <hr />
+        <div class="text-center small">
+            <a href="/signup/employee">Employee sign up</a> &middot;
+            <a href="/signup/caterer">Caterer sign up</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public int? Registered { get; set; }
+    [SupplyParameterFromQuery] public int? Pending { get; set; }
+
+    private string? Message;
+    private string AlertClass = "alert-danger";
+
+    protected override void OnParametersSet()
+    {
+        (Message, AlertClass) = Error switch
+        {
+            "invalid" => ("Invalid username or password.", "alert-danger"),
+            "pending" => ("Your account is awaiting admin approval.", "alert-warning"),
+            "disabled" => ("Your account is disabled. Please contact the administrator.", "alert-danger"),
+            _ when Registered == 1 => ("Registration successful. Please sign in.", "alert-success"),
+            _ when Pending == 1 => ("Signup received. Your caterer account is awaiting admin approval.", "alert-info"),
+            _ => (null, "alert-danger"),
+        };
+    }
+}

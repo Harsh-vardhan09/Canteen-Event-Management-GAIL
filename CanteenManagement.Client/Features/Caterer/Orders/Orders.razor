@@ -1,0 +1,120 @@
+@page "/caterer/orders"
+@attribute [Authorize(Roles = "Caterer")]
+@inject CatererOrdersHandler Handler
+
+<PageTitle>Orders</PageTitle>
+
+<h1>Orders</h1>
+
+@if (Msg is not null)
+{
+    <div class="alert @(Msg == "ok" ? "alert-success" : "alert-warning")">@MessageText</div>
+}
+
+<h4 class="mt-3">New requests</h4>
+@if (pending.Count == 0)
+{
+    <p class="text-muted">No new requests to accept.</p>
+}
+else
+{
+    @foreach (var req in pending)
+    {
+        <div class="card mb-3" style="max-width:760px">
+            <div class="card-header"><strong>@req.RequestId</strong></div>
+            <div class="card-body">
+                <RequestDetailView Request="req" />
+                <div class="d-flex gap-2 align-items-start mt-3">
+                    <PostButton Action="/caterer/orders/accept" Label="Accept" Css="btn-success"
+                                Fields="@(new() { ["requestId"] = req.RequestId })" />
+                    <form method="post" action="/caterer/orders/decline" class="d-flex gap-1">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="requestId" value="@req.RequestId" />
+                        <input name="comment" class="form-control form-control-sm" style="width:16rem"
+                               placeholder="Reason (required to decline)" required />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<h4 class="mt-4">In progress</h4>
+@if (active.Count == 0)
+{
+    <p class="text-muted">No orders in progress.</p>
+}
+else
+{
+    @foreach (var req in active)
+    {
+        <div class="card mb-3" style="max-width:760px">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@req.RequestId</strong>
+                <span class="badge @RequestStatusUi.Css(req.Status)">@req.Status</span>
+            </div>
+            <div class="card-body">
+                <RequestDetailView Request="req" />
+                @{
+                    var next = CatererOrdersHandler.Next(req.Status);
+                }
+                @if (next is not null)
+                {
+                    <div class="mt-3">
+                        <PostButton Action="/caterer/orders/advance" Label="@AdvanceLabel(next.Value)" Css="btn-primary"
+                                    Fields="@(new() { ["requestId"] = req.RequestId })" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
+
+@if (completed.Count > 0)
+{
+    <h4 class="mt-4">Completed</h4>
+    <ul>
+        @foreach (var req in completed)
+        {
+            <li>@req.RequestId — @req.Title (@req.EventDate.ToString("yyyy-MM-dd"))</li>
+        }
+    </ul>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+
+    private List<CanteenManagement.Shared.Domain.EventRequest> pending = [];
+    private List<CanteenManagement.Shared.Domain.EventRequest> active = [];
+    private List<CanteenManagement.Shared.Domain.EventRequest> completed = [];
+
+    private string MessageText => Msg switch
+    {
+        "ok" => "Order updated.",
+        "already" => "That order was already updated.",
+        "comment" => "A comment is required to decline.",
+        "forbidden" => "That order isn't yours.",
+        _ => "",
+    };
+
+    private static string AdvanceLabel(RequestStatus next) => next switch
+    {
+        RequestStatus.InPreparation => "Start preparation",
+        RequestStatus.Served => "Mark served",
+        RequestStatus.Completed => "Mark completed",
+        _ => "Advance",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cidClaim = (await AuthState!).User.FindFirst("caterer_id")?.Value;
+        if (int.TryParse(cidClaim, out var cid))
+        {
+            pending = await Handler.GetPendingAsync(cid);
+            active = await Handler.GetActiveAsync(cid);
+            completed = await Handler.GetCompletedAsync(cid);
+        }
+    }
+}

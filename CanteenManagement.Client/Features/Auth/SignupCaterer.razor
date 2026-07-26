@@ -1,0 +1,57 @@
+@page "/signup/caterer"
+@layout AuthLayout
+
+<PageTitle>Caterer sign up</PageTitle>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Caterer sign up</h5>
+
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger" role="alert">@ErrorMessage</div>
+        }
+
+        <form method="post" action="/auth/signup/caterer">
+            <AntiforgeryToken />
+            <div class="mb-3">
+                <label class="form-label">Catering business name</label>
+                <input name="catererName" class="form-control" required autofocus />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Location</label>
+                <input name="location" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input name="email" type="email" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Mobile</label>
+                <input name="mobile" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input name="username" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input name="password" type="password" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Create account</button>
+        </form>
+
+        <hr />
+        <div class="text-center small"><a href="/login">Back to sign in</a></div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+
+    private string ErrorMessage => Error switch
+    {
+        "userexists" => "That username is already taken.",
+        _ => "Sign up failed. Please try again.",
+    };
+}

@@ -1,7 +1,18 @@
-﻿@page "/"
+@page "/"
+@attribute [Authorize]
+@inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Canteen Management</PageTitle>
 
-<h1>Hello, world!</h1>
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-Welcome to your new app.
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState!).User;
+        var target = user.IsInRole("Admin") ? "/admin"
+            : user.IsInRole("Caterer") ? "/caterer"
+            : "/requests/mine";
+        Nav.NavigateTo(target, replace: true);
+    }
+}

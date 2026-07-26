@@ -1,0 +1,211 @@
+@page "/requests/new"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Employee,Lead,HR")]
+@inject CreateRequestHandler Handler
+
+<PageTitle>New catering request</PageTitle>
+
+@if (createdId is not null)
+{
+    <div class="alert alert-success">
+        <h4 class="alert-heading">Request submitted</h4>
+        <p>Your request ID is <strong>@createdId</strong>. It is now <strong>@statusText</strong>.</p>
+        <a class="btn btn-primary" href="/requests/mine">View my requests</a>
+        <button class="btn btn-outline-secondary" @onclick="ResetForm">Create another</button>
+    </div>
+}
+else
+{
+    <h1>New catering request</h1>
+
+    @if (error is not null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <div class="row g-3" style="max-width:920px">
+        <div class="col-md-6">
+            <label class="form-label">Event title</label>
+            <input class="form-control" @bind="title" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-control" @bind="eventDate" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Time</label>
+            <input type="time" class="form-control" @bind="eventTime" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Venue</label>
+            <select class="form-select" @bind="venueId">
+                <option value="0" disabled selected>Select venue…</option>
+                @foreach (var v in venues)
+                {
+                    <option value="@v.VenueId">@v.VenueName (@v.Location)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Caterer</label>
+            <select class="form-select" @bind="catererId" @bind:after="LoadMenuAsync">
+                <option value="0" disabled selected>Select caterer…</option>
+                @foreach (var c in caterers)
+                {
+                    <option value="@c.CatererId">@c.CatererName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label d-block">Meal type</label>
+            @foreach (var m in mealTypes)
+            {
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="meal" id="meal-@m.MenuId"
+                           checked="@(mealMenuId == m.MenuId)" @onchange="@(() => SelectMealAsync(m.MenuId))" />
+                    <label class="form-check-label" for="meal-@m.MenuId">@m.MenuName</label>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (mealMenuId > 0 && catererId > 0)
+    {
+        <h5 class="mt-4">Menu items</h5>
+        @if (groups.Count == 0)
+        {
+            <p class="text-muted">This caterer has no active items for the selected meal type.</p>
+        }
+        else
+        {
+            @foreach (var group in groups)
+            {
+                <div class="card mb-2" style="max-width:640px">
+                    <div class="card-header py-1"><strong>@group.MenuTypeName</strong></div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var line in group.Items)
+                        {
+                            <li class="list-group-item d-flex align-items-center gap-2">
+                                <span class="flex-grow-1">@line.Name @(string.IsNullOrEmpty(line.Size) ? "" : $"({line.Size})")</span>
+                                <span class="text-muted">@line.Price.ToString("0.00")</span>
+                                <input type="number" min="0" class="form-control form-control-sm" style="width:5rem"
+                                       @bind="line.Qty" @bind:event="oninput" />
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            <p class="fs-5">Estimated total: <strong>@Total.ToString("0.00")</strong></p>
+        }
+    }
+
+    <h5 class="mt-4">VIP guests</h5>
+    <table class="table table-sm align-middle" style="max-width:920px">
+        <thead><tr><th>Name</th><th>Designation</th><th>Organisation</th><th>Remarks</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var vip in vips)
+            {
+                <tr>
+                    <td><input class="form-control form-control-sm" @bind="vip.Name" /></td>
+                    <td><input class="form-control form-control-sm" @bind="vip.Designation" /></td>
+                    <td><input class="form-control form-control-sm" @bind="vip.Organisation" /></td>
+                    <td><input class="form-control form-control-sm" @bind="vip.Remarks" /></td>
+                    <td><button class="btn btn-sm btn-outline-danger" @onclick="() => vips.Remove(vip)">Remove</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <button class="btn btn-sm btn-outline-secondary" @onclick="() => vips.Add(new())">Add VIP</button>
+
+    <div class="mt-4">
+        <button class="btn btn-success" @onclick="SubmitAsync" disabled="@submitting">Submit request</button>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<Venue> venues = [];
+    private List<Shared.Domain.Caterer> caterers = [];
+    private List<Menu> mealTypes = [];
+    private List<MenuGroupVm> groups = [];
+    private List<VipInput> vips = [new()];
+
+    private string title = "";
+    private DateOnly eventDate = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+    private TimeOnly eventTime = new(12, 0);
+    private int venueId, mealMenuId, catererId;
+
+    private string? error;
+    private string? createdId;
+    private string? statusText;
+    private bool submitting;
+
+    private string initiatorEmpNo = "";
+    private int? actingUserId;
+
+    private decimal Total => groups.SelectMany(g => g.Items).Sum(i => i.Qty * i.Price);
+
+    protected override async Task OnInitializedAsync()
+    {
+        (venues, caterers, mealTypes) = await Handler.GetOptionsAsync();
+        var user = (await AuthState!).User;
+        initiatorEmpNo = user.FindFirst("emp_no")?.Value ?? "";
+        if (int.TryParse(user.FindFirst("user_id")?.Value, out var uid)) actingUserId = uid;
+    }
+
+    private async Task SelectMealAsync(int menuId)
+    {
+        mealMenuId = menuId;
+        await LoadMenuAsync();
+    }
+
+    private async Task LoadMenuAsync()
+    {
+        groups = mealMenuId > 0 && catererId > 0
+            ? await Handler.GetMenuItemsAsync(mealMenuId, catererId)
+            : [];
+    }
+
+    private async Task SubmitAsync()
+    {
+        error = null;
+        if (string.IsNullOrWhiteSpace(title)) { error = "Enter an event title."; return; }
+        if (venueId == 0) { error = "Select a venue."; return; }
+        if (mealMenuId == 0) { error = "Select a meal type."; return; }
+        if (catererId == 0) { error = "Select a caterer."; return; }
+        if (Total <= 0 || groups.SelectMany(g => g.Items).All(i => i.Qty <= 0)) { error = "Select at least one item."; return; }
+        if (vips.All(v => string.IsNullOrWhiteSpace(v.Name))) { error = "Add at least one VIP guest."; return; }
+
+        submitting = true;
+        try
+        {
+            var input = new CreateRequestInput
+            {
+                Title = title,
+                EventDate = eventDate,
+                EventTime = eventTime,
+                VenueId = venueId,
+                MealMenuId = mealMenuId,
+                CatererId = catererId,
+                InitiatorEmpNo = initiatorEmpNo,
+                Quantities = groups.SelectMany(g => g.Items).Where(i => i.Qty > 0).ToDictionary(i => i.ItemId, i => i.Qty),
+                Vips = vips,
+            };
+            var result = await Handler.SubmitAsync(input, actingUserId);
+            createdId = result.RequestId;
+            statusText = result.Status == RequestStatus.PendingHR ? "Pending HR" : "Pending Lead";
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private void ResetForm()
+    {
+        createdId = null; statusText = null; error = null;
+        title = ""; venueId = 0; mealMenuId = 0; catererId = 0;
+        groups = []; vips = [new()];
+    }
+}

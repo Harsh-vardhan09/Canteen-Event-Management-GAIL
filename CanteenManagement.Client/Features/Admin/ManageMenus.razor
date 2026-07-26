@@ -1,0 +1,102 @@
+@page "/admin/menus"
+@attribute [Authorize(Roles = "Admin")]
+@inject ManageMenusHandler Handler
+
+<PageTitle>Manage menus</PageTitle>
+
+<h1>Menus</h1>
+<p class="text-muted">Admin changes go live immediately.</p>
+
+@foreach (var menu in menus)
+{
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>@menu.MenuName</strong>
+            <PostButton Action="/admin/menu/delete" Label="Delete menu" Css="btn-outline-danger"
+                        Fields="@(new() { ["id"] = menu.MenuId })" />
+        </div>
+        <div class="card-body">
+            @foreach (var type in menu.MenuTypes)
+            {
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h6 class="mb-0">@type.MenuTypeName</h6>
+                        <PostButton Action="/admin/menutype/delete" Label="Delete type" Css="btn-outline-danger"
+                                    Fields="@(new() { ["id"] = type.MenuTypeId })" />
+                    </div>
+                    <table class="table table-sm align-middle mb-2">
+                        <thead>
+                            <tr><th>Item</th><th>Size</th><th style="width:12rem">Price</th><th>Caterer</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in type.Items)
+                            {
+                                <tr>
+                                    <td>@item.ItemName</td>
+                                    <td>@item.Size</td>
+                                    <td>
+                                        <form method="post" action="/admin/menuitem/price" class="d-flex gap-1">
+                                            <AntiforgeryToken />
+                                            <input type="hidden" name="id" value="@item.ItemId" />
+                                            <input name="price" value="@item.Price.ToString(Inv)" type="number" step="0.01" min="0"
+                                                   class="form-control form-control-sm" style="width:6rem" required />
+                                            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                        </form>
+                                    </td>
+                                    <td>@item.Caterer.CatererName</td>
+                                    <td><span class="badge @(item.Status == EntityStatus.Active ? "text-bg-success" : "text-bg-warning")">@item.Status</span></td>
+                                    <td>
+                                        <PostButton Action="/admin/menuitem/delete" Label="Delete" Css="btn-outline-danger"
+                                                    Fields="@(new() { ["id"] = item.ItemId })" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <form method="post" action="/admin/menuitem/create" class="d-flex gap-1 flex-wrap">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="menuTypeId" value="@type.MenuTypeId" />
+                        <input name="name" class="form-control form-control-sm" style="width:12rem" placeholder="New item" required />
+                        <input name="size" class="form-control form-control-sm" style="width:7rem" placeholder="Size" />
+                        <input name="price" type="number" step="0.01" min="0" class="form-control form-control-sm" style="width:6rem" placeholder="Price" required />
+                        <select name="catererId" class="form-select form-select-sm" style="width:auto" required>
+                            <option value="" disabled selected>Caterer…</option>
+                            @foreach (var c in caterers)
+                            {
+                                <option value="@c.CatererId">@c.CatererName</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-success">Add item</button>
+                    </form>
+                </div>
+            }
+
+            <form method="post" action="/admin/menutype/create" class="d-flex gap-1 mt-2" style="max-width:420px">
+                <AntiforgeryToken />
+                <input type="hidden" name="menuId" value="@menu.MenuId" />
+                <input name="name" class="form-control form-control-sm" placeholder="New menu type" required />
+                <button type="submit" class="btn btn-sm btn-outline-primary">Add type</button>
+            </form>
+        </div>
+    </div>
+}
+
+<h5>Add menu</h5>
+<form method="post" action="/admin/menu/create" class="d-flex gap-1" style="max-width:420px">
+    <AntiforgeryToken />
+    <input name="name" class="form-control form-control-sm" placeholder="Menu name (e.g. Dinner)" required />
+    <button type="submit" class="btn btn-sm btn-success">Add menu</button>
+</form>
+
+@code {
+    private List<Menu> menus = [];
+    private List<Shared.Domain.Caterer> caterers = [];
+    private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    protected override async Task OnInitializedAsync()
+    {
+        menus = await Handler.GetMenusAsync();
+        caterers = await Handler.GetActiveCaterersAsync();
+    }
+}

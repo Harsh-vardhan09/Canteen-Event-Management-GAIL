@@ -1,6 +1,6 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">CanteenManagement.Client</a>
+        <a class="navbar-brand" href="/">Canteen Management</a>
     </div>
 </div>
 
@@ -8,11 +8,103 @@
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+        <AuthorizeView>
+            <Authorized>
+                <AuthorizeView Roles="Admin" Context="admin">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin" Match="NavLinkMatch.All">
+                            <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Admin Home
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/caterers">
+                            <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Caterers
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/menus">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Menus
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/approvals">
+                            <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> Menu Approvals
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/employees">
+                            <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Employees
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/venues">
+                            <span class="bi bi-geo-alt-fill-nav-menu" aria-hidden="true"></span> Venues
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView Roles="Employee,Lead,HR" Context="employee">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/requests/new">
+                            <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> New Request
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/requests/mine">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> My Requests
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView Roles="Lead" Context="lead">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/approvals/lead">
+                            <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> Lead Approvals
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView Roles="HR" Context="hr">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/approvals/hr">
+                            <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> HR Approvals
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView Roles="Caterer" Context="caterer">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/caterer" Match="NavLinkMatch.All">
+                            <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Caterer Home
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/caterer/menu">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> My Menu
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/caterer/orders">
+                            <span class="bi bi-cart-check-fill-nav-menu" aria-hidden="true"></span> Orders
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+
+                <div class="nav-item px-3 mt-3">
+                    <span class="nav-link disabled text-white-50">@context.User.Identity?.Name</span>
+                </div>
+                <div class="nav-item px-3">
+                    <form method="post" action="/auth/logout">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-link nav-link text-start">
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Sign out
+                        </button>
+                    </form>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="/login">
+                        <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Sign in
+                    </NavLink>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
     </nav>
 </div>
-

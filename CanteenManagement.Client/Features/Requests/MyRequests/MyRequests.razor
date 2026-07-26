@@ -1,0 +1,85 @@
+@page "/requests/mine"
+@attribute [Authorize(Roles = "Employee,Lead,HR")]
+@inject MyRequestsHandler Handler
+
+<PageTitle>My requests</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center">
+    <h1>My requests</h1>
+    <a class="btn btn-success" href="/requests/new">New request</a>
+</div>
+
+@if (notifications.Count > 0)
+{
+    <div class="alert alert-info d-flex justify-content-between align-items-start">
+        <div>
+            <strong>Updates</strong>
+            <ul class="mb-0">
+                @foreach (var n in notifications)
+                {
+                    <li>@n.Message <span class="text-muted small">(@n.CreatedDate.ToString("yyyy-MM-dd HH:mm"))</span></li>
+                }
+            </ul>
+        </div>
+        <form method="post" action="/notifications/dismiss">
+            <AntiforgeryToken />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+        </form>
+    </div>
+}
+
+@if (rows.Count == 0)
+{
+    <p class="text-muted">You haven't submitted any requests yet.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr><th>Request ID</th><th>Event date</th><th>Meal type</th><th>Caterer</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in rows)
+            {
+                <tr>
+                    <td>@r.RequestId</td>
+                    <td>@r.EventDate.ToString("yyyy-MM-dd")</td>
+                    <td>@r.MealType</td>
+                    <td>@r.Caterer</td>
+                    <td><span class="badge @RequestStatusUi.Css(r.Status)">@r.Status</span></td>
+                    <td class="d-flex gap-1">
+                        <a class="btn btn-sm btn-outline-primary" href="/requests/view/@r.RequestId">Details</a>
+                        @if (r.Status == RequestStatus.Completed && !r.HasReview)
+                        {
+                            <a class="btn btn-sm btn-warning" href="/requests/review/@r.RequestId">Leave review</a>
+                        }
+                    </td>
+                </tr>
+                @if (r.RejectComment is not null)
+                {
+                    <tr class="table-danger">
+                        <td colspan="6">
+                            <strong>Rejected at @r.RejectStage stage</strong> by @r.RejectedBy: <em>@r.RejectComment</em>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private List<MyRequestRow> rows = [];
+    private List<Notification> notifications = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var empNo = (await AuthState!).User.FindFirst("emp_no")?.Value;
+        if (!string.IsNullOrEmpty(empNo))
+        {
+            rows = await Handler.GetMineAsync(empNo);
+            notifications = await Handler.GetUnreadNotificationsAsync(empNo);
+        }
+    }
+}

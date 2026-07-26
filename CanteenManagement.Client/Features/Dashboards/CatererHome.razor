@@ -1,0 +1,49 @@
+@page "/caterer"
+@attribute [Authorize(Roles = "Caterer")]
+@inject CatererHomeHandler Handler
+
+<PageTitle>Caterer</PageTitle>
+
+<h1>Caterer Home</h1>
+<AuthorizeView>
+    <p>Welcome, @context.User.Identity?.Name.</p>
+</AuthorizeView>
+
+<h5 class="mt-3">Reviews</h5>
+@if (average is double avg)
+{
+    <p class="fs-5">Average rating: <span class="text-warning">@Stars((int)Math.Round(avg))</span> <strong>@avg.ToString("0.0")</strong> / 5 <span class="text-muted">(@reviews.Count review@(reviews.Count == 1 ? "" : "s"))</span></p>
+    <table class="table table-sm" style="max-width:640px">
+        <thead><tr><th>Request</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead>
+        <tbody>
+            @foreach (var r in reviews)
+            {
+                <tr>
+                    <td>@r.RequestId</td>
+                    <td class="text-warning">@Stars(r.Rating)</td>
+                    <td>@r.Comment</td>
+                    <td>@r.CreatedDate.ToString("yyyy-MM-dd")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p class="text-muted">No reviews yet.</p>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private List<CatererReviewRow> reviews = [];
+    private double? average;
+
+    private static string Stars(int rating) => new string('★', rating) + new string('☆', 5 - rating);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cid = (await AuthState!).User.FindFirst("caterer_id")?.Value;
+        if (int.TryParse(cid, out var catererId))
+            (reviews, average) = await Handler.GetReviewsAsync(catererId);
+    }
+}

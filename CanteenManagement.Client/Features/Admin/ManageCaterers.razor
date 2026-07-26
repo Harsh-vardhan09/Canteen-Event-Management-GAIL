@@ -1,0 +1,104 @@
+@page "/admin/caterers"
+@attribute [Authorize(Roles = "Admin")]
+@inject ManageCaterersHandler Handler
+
+<PageTitle>Manage caterers</PageTitle>
+
+<h1>Caterers</h1>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr><th>Name</th><th>Location</th><th>Email</th><th>Mobile</th><th>Rating</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var c in caterers)
+        {
+            <tr>
+                <td>@c.CatererName</td>
+                <td>@c.Location</td>
+                <td>@c.Email</td>
+                <td>@c.Mobile</td>
+                <td>
+                    @if (summaries.TryGetValue(c.CatererId, out var s))
+                    {
+                        <span class="text-warning">@Stars((int)Math.Round(s.Average))</span> <span>@s.Average.ToString("0.0")</span> <span class="text-muted small">(@s.Count)</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">—</span>
+                    }
+                </td>
+                <td><span class="badge @StatusClass(c.Status)">@c.Status</span></td>
+                <td class="d-flex gap-1">
+                    @if (c.Status == EntityStatus.Pending)
+                    {
+                        <PostButton Action="/admin/caterer/status" Label="Approve" Css="btn-success"
+                                    Fields="@(new() { ["id"] = c.CatererId, ["action"] = "approve" })" />
+                    }
+                    @if (c.Status == EntityStatus.Active)
+                    {
+                        <PostButton Action="/admin/caterer/status" Label="Suspend" Css="btn-warning"
+                                    Fields="@(new() { ["id"] = c.CatererId, ["action"] = "suspend" })" />
+                    }
+                    @if (c.Status == EntityStatus.Suspended)
+                    {
+                        <PostButton Action="/admin/caterer/status" Label="Reactivate" Css="btn-success"
+                                    Fields="@(new() { ["id"] = c.CatererId, ["action"] = "reactivate" })" />
+                    }
+                    @if (c.Status != EntityStatus.Inactive)
+                    {
+                        <PostButton Action="/admin/caterer/status" Label="Remove" Css="btn-outline-danger"
+                                    Fields="@(new() { ["id"] = c.CatererId, ["action"] = "remove" })" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h4 class="mt-4">All reviews</h4>
+@if (reviews.Count == 0)
+{
+    <p class="text-muted">No reviews yet.</p>
+}
+else
+{
+    <table class="table table-sm" style="max-width:760px">
+        <thead><tr><th>Caterer</th><th>Request</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead>
+        <tbody>
+            @foreach (var r in reviews)
+            {
+                <tr>
+                    <td>@r.CatererName</td>
+                    <td>@r.RequestId</td>
+                    <td class="text-warning">@Stars(r.Rating)</td>
+                    <td>@r.Comment</td>
+                    <td>@r.CreatedDate.ToString("yyyy-MM-dd")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Shared.Domain.Caterer> caterers = [];
+    private Dictionary<int, CatererReviewSummary> summaries = [];
+    private List<AdminReviewRow> reviews = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        caterers = await Handler.GetAllAsync();
+        summaries = await Handler.GetReviewSummariesAsync();
+        reviews = await Handler.GetAllReviewsAsync();
+    }
+
+    private static string Stars(int rating) => new string('★', rating) + new string('☆', 5 - rating);
+
+    private static string StatusClass(EntityStatus s) => s switch
+    {
+        EntityStatus.Active => "text-bg-success",
+        EntityStatus.Pending => "text-bg-warning",
+        EntityStatus.Suspended => "text-bg-secondary",
+        _ => "text-bg-light text-dark",
+    };
+}

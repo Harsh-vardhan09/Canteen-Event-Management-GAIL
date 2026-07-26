@@ -1,0 +1,9 @@
+@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+
+<PageTitle>Admin</PageTitle>
+
+<h1>Admin Home</h1>
+<AuthorizeView>
+    <p>Welcome, @context.User.Identity?.Name. The admin console arrives in a later module.</p>
+</AuthorizeView>

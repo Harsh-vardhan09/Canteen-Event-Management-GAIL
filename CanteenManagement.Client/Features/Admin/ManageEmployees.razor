@@ -1,0 +1,65 @@
+@page "/admin/employees"
+@attribute [Authorize(Roles = "Admin")]
+@inject ManageEmployeesHandler Handler
+
+<PageTitle>Manage employees</PageTitle>
+
+<h1>Employees</h1>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr><th>Emp No</th><th>Name</th><th>Designation</th><th>Grade</th><th>Account</th><th>Role</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var e in rows)
+        {
+            <tr>
+                <td>@e.EmpNo</td>
+                <td>@e.EmpName</td>
+                <td>@e.Designation</td>
+                <td>@e.Grade</td>
+                <td>@(e.Username ?? "—")</td>
+                <td>
+                    @if (e.UserId is int uid)
+                    {
+                        <form method="post" action="/admin/employee/role" class="d-flex gap-1">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="userId" value="@uid" />
+                            <select name="role" class="form-select form-select-sm" style="width:auto">
+                                @foreach (var r in AssignableRoles)
+                                {
+                                    <option value="@r" selected="@(e.Role == r)">@r</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Set</button>
+                        </form>
+                    }
+                </td>
+                <td>
+                    @if (e.UserId is int uid2)
+                    {
+                        <span class="badge @(e.AccountStatus == EntityStatus.Active ? "text-bg-success" : "text-bg-secondary") me-1">@e.AccountStatus</span>
+                        @if (e.AccountStatus == EntityStatus.Active)
+                        {
+                            <PostButton Action="/admin/employee/status" Label="Disable" Css="btn-outline-danger"
+                                        Fields="@(new() { ["userId"] = uid2, ["enable"] = "false" })" />
+                        }
+                        else
+                        {
+                            <PostButton Action="/admin/employee/status" Label="Enable" Css="btn-outline-success"
+                                        Fields="@(new() { ["userId"] = uid2, ["enable"] = "true" })" />
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<EmployeeRow> rows = [];
+    private static readonly RoleName[] AssignableRoles =
+        [RoleName.Employee, RoleName.Lead, RoleName.HR, RoleName.Admin];
+
+    protected override async Task OnInitializedAsync() => rows = await Handler.GetAllAsync();
+}

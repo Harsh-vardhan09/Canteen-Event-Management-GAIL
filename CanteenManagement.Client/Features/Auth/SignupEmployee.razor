@@ -1,0 +1,51 @@
+@page "/signup/employee"
+@layout AuthLayout
+
+<PageTitle>Employee sign up</PageTitle>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Employee sign up</h5>
+
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger" role="alert">@ErrorMessage</div>
+        }
+
+        <form method="post" action="/auth/signup/employee">
+            <AntiforgeryToken />
+            <div class="mb-3">
+                <label class="form-label">Employee number</label>
+                <input name="empNo" class="form-control" maxlength="8" required autofocus />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Full name</label>
+                <input name="empName" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input name="username" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input name="password" type="password" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Create account</button>
+        </form>
+
+        <hr />
+        <div class="text-center small"><a href="/login">Back to sign in</a></div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+
+    private string ErrorMessage => Error switch
+    {
+        "nomatch" => "No matching active employee found. Check your employee number and full name.",
+        "userexists" => "That username is already taken.",
+        "empregistered" => "An account already exists for this employee.",
+        _ => "Sign up failed. Please try again.",
+    };
+}

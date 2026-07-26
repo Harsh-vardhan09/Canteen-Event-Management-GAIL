@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="CanteenManagement.Client/CanteenManagement.Client.csproj" />
   <Project Path="CanteenManagement.Server/CanteenManagement.Server.csproj" />
+  <Project Path="CanteenManagement.Shared/CanteenManagement.Shared.csproj" />
 </Solution>

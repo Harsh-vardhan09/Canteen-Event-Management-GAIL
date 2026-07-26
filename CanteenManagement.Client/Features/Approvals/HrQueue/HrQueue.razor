@@ -1,0 +1,58 @@
+@page "/approvals/hr"
+@attribute [Authorize(Roles = "HR")]
+@inject HrQueueHandler Handler
+
+<PageTitle>HR approvals</PageTitle>
+
+<h1>HR approval queue</h1>
+
+@if (Msg is not null)
+{
+    <div class="alert @AlertClass">@MessageText</div>
+}
+
+@if (queue.Count == 0)
+{
+    <p class="text-muted">No requests are waiting for HR approval.</p>
+}
+else
+{
+    @foreach (var req in queue)
+    {
+        <div class="card mb-3" style="max-width:760px">
+            <div class="card-header"><strong>@req.RequestId</strong></div>
+            <div class="card-body">
+                <RequestDetailView Request="req" />
+                <div class="d-flex gap-2 align-items-start mt-3">
+                    <PostButton Action="/approvals/hr/decide" Label="Approve" Css="btn-success"
+                                Fields="@(new() { ["requestId"] = req.RequestId, ["action"] = "approve" })" />
+                    <form method="post" action="/approvals/hr/decide" class="d-flex gap-1">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="requestId" value="@req.RequestId" />
+                        <input type="hidden" name="action" value="reject" />
+                        <input name="comment" class="form-control form-control-sm" style="width:16rem"
+                               placeholder="Reason (required to reject)" required />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+
+    private List<CanteenManagement.Shared.Domain.EventRequest> queue = [];
+
+    private string AlertClass => Msg == "ok" ? "alert-success" : "alert-warning";
+    private string MessageText => Msg switch
+    {
+        "ok" => "Decision recorded.",
+        "already" => "That request had already been decided.",
+        "comment" => "A comment is required to reject.",
+        _ => "",
+    };
+
+    protected override async Task OnInitializedAsync() => queue = await Handler.GetQueueAsync();
+}

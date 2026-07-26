@@ -1,4 +1,9 @@
 using CanteenManagement.Client.Components;
+using CanteenManagement.Client.Features.Auth;
+using CanteenManagement.Shared.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,7 +11,45 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseMySql(builder.Configuration.GetConnectionString("CanteenDb"),
+        new MySqlServerVersion(new Version(8, 0, 36))));
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "CanteenAuth";
+        options.LoginPath = "/login";
+        options.AccessDeniedPath = "/login";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuthenticationStateProvider, CookieAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.ManageCaterersHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.ManageVenuesHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.ManageEmployeesHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.ManageMenusHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.MenuApprovalsHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Caterer.MyMenuHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Requests.CreateRequest.CreateRequestHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Requests.MyRequests.MyRequestsHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Approvals.LeadQueue.LeadQueueHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Approvals.HrQueue.HrQueueHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Caterer.Orders.CatererOrdersHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Requests.Review.ReviewHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Dashboards.CatererHomeHandler>();
+
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    DbSeeder.Seed(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -18,9 +61,17 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapAuthEndpoints();
+CanteenManagement.Client.Features.Admin.AdminEndpoints.MapAdminEndpoints(app);
+CanteenManagement.Client.Features.Caterer.CatererEndpoints.MapCatererEndpoints(app);
+CanteenManagement.Client.Features.Approvals.ApprovalsEndpoints.MapApprovalsEndpoints(app);
+CanteenManagement.Client.Features.Caterer.Orders.OrdersEndpoints.MapOrderEndpoints(app);
+CanteenManagement.Client.Features.Requests.Review.ReviewEndpoints.MapReviewEndpoints(app);
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
