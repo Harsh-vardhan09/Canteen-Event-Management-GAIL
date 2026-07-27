@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CanteenManagement.Shared.Common;
 using CanteenManagement.Shared.Data;
 using CanteenManagement.Shared.Domain;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -23,12 +24,26 @@ public class AuthHandler(AppDbContext db)
         if (user.Status != EntityStatus.Active)
             return (null, "disabled");
 
-        int? grade = user.EmpNo is null
-            ? null
-            : await db.Employees.Where(e => e.EmpNo == user.EmpNo)
-                .Select(e => (int?)e.Grade).FirstOrDefaultAsync();
+        // Employee accounts: role always follows the employee's grade + designation.
+        // Re-derive on every login so it self-heals if the master record changed.
+        var roleName = user.Role.RoleName;
+        int? grade = null;
+        if (user.EmpNo is not null)
+        {
+            var emp = await db.Employees.FirstOrDefaultAsync(e => e.EmpNo == user.EmpNo);
+            if (emp is not null)
+            {
+                grade = emp.Grade;
+                roleName = EmployeeRoles.Derive(emp.Designation, emp.Grade);
+                if (roleName != user.Role.RoleName)
+                {
+                    user.RoleId = await db.Roles.Where(r => r.RoleName == roleName).Select(r => r.RoleId).FirstAsync();
+                    await db.SaveChangesAsync();
+                }
+            }
+        }
 
-        return (BuildPrincipal(user, grade), null);
+        return (BuildPrincipal(user, roleName, grade), null);
     }
 
     // Employee accounts activate immediately when emp_no + name match an active employee.
@@ -48,7 +63,8 @@ public class AuthHandler(AppDbContext db)
         if (await db.AppUsers.AnyAsync(u => u.EmpNo == empNo))
             return "empregistered";
 
-        var role = await db.Roles.FirstAsync(r => r.RoleName == RoleName.Employee);
+        var roleName = EmployeeRoles.Derive(employee.Designation, employee.Grade);
+        var role = await db.Roles.FirstAsync(r => r.RoleName == roleName);
         db.AppUsers.Add(new AppUser
         {
             Username = username,
@@ -97,13 +113,13 @@ public class AuthHandler(AppDbContext db)
         return null;
     }
 
-    private static ClaimsPrincipal BuildPrincipal(AppUser user, int? grade)
+    private static ClaimsPrincipal BuildPrincipal(AppUser user, RoleName roleName, int? grade)
     {
         var claims = new List<Claim>
         {
             new(AppClaims.UserId, user.UserId.ToString()),
             new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.Role, user.Role.RoleName.ToString()),
+            new(ClaimTypes.Role, roleName.ToString()),
         };
         if (user.EmpNo is not null) claims.Add(new(AppClaims.EmpNo, user.EmpNo));
         if (user.CatererId is not null) claims.Add(new(AppClaims.CatererId, user.CatererId.Value.ToString()));

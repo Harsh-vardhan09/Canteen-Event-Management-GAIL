@@ -27,8 +27,7 @@ public class LeadQueueHandler(AppDbContext db)
 
         await using var tx = await db.Database.BeginTransactionAsync();
         // Lock the row so a concurrent/stale decision can't slip through between check and write.
-        await db.Database.ExecuteSqlRawAsync(
-            "SELECT request_id FROM event_request WHERE request_id = {0} FOR UPDATE", requestId);
+        await db.LockEventRequestAsync(requestId);
 
         var req = await db.EventRequests.Include(r => r.Approvals)
             .FirstOrDefaultAsync(r => r.RequestId == requestId);

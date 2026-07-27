@@ -13,7 +13,7 @@ public enum RequestStatus
     RejectedByLead,
     RejectedByHR,
     DeclinedByCaterer,
-    Cancelled
+    CancelledByAdmin
 }
 
 public enum ApprovalStage

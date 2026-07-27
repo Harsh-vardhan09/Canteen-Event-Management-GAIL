@@ -48,10 +48,7 @@ public class CreateRequestHandler(AppDbContext db, IConfiguration config)
         await using var tx = await db.Database.BeginTransactionAsync();
 
         var dateKey = DateTime.Now.ToString("yyyyMMdd");
-        await db.Database.ExecuteSqlRawAsync(
-            "INSERT INTO request_sequence (date_key, last_seq) VALUES ({0}, 1) " +
-            "ON DUPLICATE KEY UPDATE last_seq = last_seq + 1", dateKey);
-        var seq = await db.RequestSequences.Where(r => r.DateKey == dateKey).Select(r => r.LastSeq).FirstAsync();
+        var seq = await db.NextRequestSeqAsync(dateKey);
         var requestId = $"REQ-{dateKey}-{seq:0000}";
 
         var request = new EventRequest

@@ -42,6 +42,9 @@ builder.Services.AddScoped<CanteenManagement.Client.Features.Approvals.HrQueue.H
 builder.Services.AddScoped<CanteenManagement.Client.Features.Caterer.Orders.CatererOrdersHandler>();
 builder.Services.AddScoped<CanteenManagement.Client.Features.Requests.Review.ReviewHandler>();
 builder.Services.AddScoped<CanteenManagement.Client.Features.Dashboards.CatererHomeHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.AllRequests.AllRequestsHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.MisReports.MisReportsHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.AuditTrail.AuditTrailHandler>();
 
 var app = builder.Build();
 
@@ -72,7 +75,11 @@ CanteenManagement.Client.Features.Caterer.CatererEndpoints.MapCatererEndpoints(a
 CanteenManagement.Client.Features.Approvals.ApprovalsEndpoints.MapApprovalsEndpoints(app);
 CanteenManagement.Client.Features.Caterer.Orders.OrdersEndpoints.MapOrderEndpoints(app);
 CanteenManagement.Client.Features.Requests.Review.ReviewEndpoints.MapReviewEndpoints(app);
+CanteenManagement.Client.Features.Admin.AdminReportsEndpoints.MapAdminReportsEndpoints(app);
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+
+// Exposed so the integration test project can boot the app with WebApplicationFactory<Program>.
+public partial class Program;

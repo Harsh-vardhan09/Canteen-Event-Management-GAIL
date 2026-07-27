@@ -8,7 +8,7 @@
 
 <table class="table table-sm align-middle">
     <thead>
-        <tr><th>Emp No</th><th>Name</th><th>Designation</th><th>Grade</th><th>Account</th><th>Role</th><th>Status</th></tr>
+        <tr><th>Emp No</th><th>Name</th><th>Designation</th><th>Grade</th><th>Account</th><th>Role (auto)</th><th>Status</th></tr>
     </thead>
     <tbody>
         @foreach (var e in rows)
@@ -19,22 +19,7 @@
                 <td>@e.Designation</td>
                 <td>@e.Grade</td>
                 <td>@(e.Username ?? "—")</td>
-                <td>
-                    @if (e.UserId is int uid)
-                    {
-                        <form method="post" action="/admin/employee/role" class="d-flex gap-1">
-                            <AntiforgeryToken />
-                            <input type="hidden" name="userId" value="@uid" />
-                            <select name="role" class="form-select form-select-sm" style="width:auto">
-                                @foreach (var r in AssignableRoles)
-                                {
-                                    <option value="@r" selected="@(e.Role == r)">@r</option>
-                                }
-                            </select>
-                            <button type="submit" class="btn btn-sm btn-primary">Set</button>
-                        </form>
-                    }
-                </td>
+                <td><span class="badge text-bg-secondary">@e.DerivedRole</span></td>
                 <td>
                     @if (e.UserId is int uid2)
                     {
@@ -58,8 +43,6 @@
 
 @code {
     private List<EmployeeRow> rows = [];
-    private static readonly RoleName[] AssignableRoles =
-        [RoleName.Employee, RoleName.Lead, RoleName.HR, RoleName.Admin];
 
     protected override async Task OnInitializedAsync() => rows = await Handler.GetAllAsync();
 }

@@ -1,0 +1,93 @@
+@page "/admin/requests/view/{RequestId}"
+@attribute [Authorize(Roles = "Admin")]
+@inject AllRequestsHandler Handler
+
+<PageTitle>Request @RequestId</PageTitle>
+
+@if (detail is null)
+{
+    <h1>Request not found</h1>
+    <a href="/admin/requests">Back to all requests</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h3">@detail.Request.RequestId</h1>
+        <span class="badge fs-6 @RequestStatusUi.Css(detail.Request.Status)">@detail.Request.Status</span>
+    </div>
+
+    @if (Msg is not null)
+    {
+        <div class="alert @(Msg == "Ok" ? "alert-success" : "alert-warning")">@CancelMessage</div>
+    }
+
+    <RequestDetailView Request="detail.Request" />
+
+    <h5 class="mt-3">Approval trail</h5>
+    <table class="table table-sm" style="max-width:760px">
+        <thead><tr><th>Stage</th><th>Decision</th><th>By</th><th>When</th><th>Comment</th></tr></thead>
+        <tbody>
+            @foreach (var a in detail.Trail)
+            {
+                <tr>
+                    <td>@a.Stage</td>
+                    <td><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></td>
+                    <td>@a.Actor</td>
+                    <td>@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</td>
+                    <td>@a.Comment</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h5 class="mt-3">Audit history</h5>
+    <table class="table table-sm" style="max-width:900px">
+        <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+        <tbody>
+            @foreach (var a in detail.Audit)
+            {
+                <tr>
+                    <td>@a.When.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@a.User</td>
+                    <td>@a.Action</td>
+                    <td>@a.Details</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Cancellable)
+    {
+        <h5 class="mt-3 text-danger">Cancel this request</h5>
+        <form method="post" action="/admin/requests/cancel" class="d-flex gap-2" style="max-width:640px">
+            <AntiforgeryToken />
+            <input type="hidden" name="requestId" value="@detail.Request.RequestId" />
+            <input name="reason" class="form-control form-control-sm" placeholder="Reason (required)" required />
+            <button type="submit" class="btn btn-sm btn-danger">Cancel request</button>
+        </form>
+    }
+
+    <p class="mt-3"><a href="/admin/requests">Back to all requests</a></p>
+}
+
+@code {
+    [Parameter] public string RequestId { get; set; } = "";
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    private AdminRequestDetailVm? detail;
+
+    private static readonly RequestStatus[] Terminal =
+        [RequestStatus.Completed, RequestStatus.CancelledByAdmin,
+         RequestStatus.RejectedByLead, RequestStatus.RejectedByHR, RequestStatus.DeclinedByCaterer];
+
+    private bool Cancellable => detail is not null && !Terminal.Contains(detail.Request.Status);
+
+    private string CancelMessage => Msg switch
+    {
+        "Ok" => "Request cancelled.",
+        "NotCancellable" => "That request is already in a final state and can't be cancelled.",
+        "ReasonRequired" => "A reason is required to cancel.",
+        _ => "",
+    };
+
+    protected override async Task OnInitializedAsync() => detail = await Handler.GetDetailAsync(RequestId);
+}

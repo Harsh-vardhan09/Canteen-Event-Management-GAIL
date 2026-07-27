@@ -1,0 +1,53 @@
+@page "/admin/audit"
+@attribute [Authorize(Roles = "Admin")]
+@inject AuditTrailHandler Handler
+
+<PageTitle>Audit trail</PageTitle>
+
+<h1>Audit trail</h1>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Search</label>
+        <input name="Search" value="@Search" class="form-control form-control-sm" placeholder="action, entity, id, details" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">From</label>
+        <input type="date" name="From" value="@From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">To</label>
+        <input type="date" name="To" value="@To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Search</button>
+        <a href="/admin/audit" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+<p class="text-muted">@entries.Count entr@(entries.Count == 1 ? "y" : "ies") (max 500)</p>
+<table class="table table-sm align-middle">
+    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>Details</th></tr></thead>
+    <tbody>
+        @foreach (var a in entries)
+        {
+            <tr>
+                <td>@a.When.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@a.User</td>
+                <td>@a.Action</td>
+                <td>@a.EntityName</td>
+                <td>@a.EntityId</td>
+                <td>@a.Details</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [SupplyParameterFromQuery] public string? Search { get; set; }
+    [SupplyParameterFromQuery] public DateOnly? From { get; set; }
+    [SupplyParameterFromQuery] public DateOnly? To { get; set; }
+    private List<AuditEntry> entries = [];
+
+    protected override async Task OnInitializedAsync() => entries = await Handler.SearchAsync(Search, From, To);
+}

@@ -33,14 +33,6 @@ public static class AdminEndpoints
             return Results.Redirect("/admin/venues");
         });
 
-        g.MapPost("/employee/role", async (HttpContext http, ManageEmployeesHandler h,
-            [FromForm] int userId, [FromForm] string role) =>
-        {
-            if (Enum.TryParse<RoleName>(role, out var r))
-                await h.SetRoleAsync(userId, r, UserId(http));
-            return Results.Redirect("/admin/employees");
-        });
-
         g.MapPost("/employee/status", async (HttpContext http, ManageEmployeesHandler h,
             [FromForm] int userId, [FromForm] bool enable) =>
         {

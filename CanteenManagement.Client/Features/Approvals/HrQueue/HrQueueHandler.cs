@@ -26,8 +26,7 @@ public class HrQueueHandler(AppDbContext db)
             return DecisionOutcome.CommentRequired;
 
         await using var tx = await db.Database.BeginTransactionAsync();
-        await db.Database.ExecuteSqlRawAsync(
-            "SELECT request_id FROM event_request WHERE request_id = {0} FOR UPDATE", requestId);
+        await db.LockEventRequestAsync(requestId);
 
         var req = await db.EventRequests.Include(r => r.Approvals)
             .FirstOrDefaultAsync(r => r.RequestId == requestId);
