@@ -1,3 +1,7 @@
+@inject CanteenManagement.Client.Features.Approvals.LeadQueue.LeadQueueHandler LeadHandler
+@inject CanteenManagement.Client.Features.Approvals.HrQueue.HrQueueHandler HrHandler
+@inject CanteenManagement.Client.Features.Caterer.Orders.CatererOrdersHandler OrdersHandler
+
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="/">Canteen Management</a>
@@ -69,10 +73,11 @@
                         </NavLink>
                     </div>
                 </AuthorizeView>
-                <AuthorizeView Roles="Lead" Context="lead">
+                <AuthorizeView Policy="CanApproveAsLead" Context="lead">
                     <div class="nav-item px-3">
                         <NavLink class="nav-link" href="/approvals/lead">
                             <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> Lead Approvals
+                            @if (leadCount > 0) { <span class="badge rounded-pill text-bg-danger ms-2">@leadCount</span> }
                         </NavLink>
                     </div>
                 </AuthorizeView>
@@ -80,6 +85,7 @@
                     <div class="nav-item px-3">
                         <NavLink class="nav-link" href="/approvals/hr">
                             <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> HR Approvals
+                            @if (hrCount > 0) { <span class="badge rounded-pill text-bg-danger ms-2">@hrCount</span> }
                         </NavLink>
                     </div>
                 </AuthorizeView>
@@ -97,6 +103,7 @@
                     <div class="nav-item px-3">
                         <NavLink class="nav-link" href="/caterer/orders">
                             <span class="bi bi-cart-check-fill-nav-menu" aria-hidden="true"></span> Orders
+                            @if (catererCount > 0) { <span class="badge rounded-pill text-bg-danger ms-2">@catererCount</span> }
                         </NavLink>
                     </div>
                 </AuthorizeView>
@@ -123,3 +130,21 @@
         </AuthorizeView>
     </nav>
 </div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private int leadCount, hrCount, catererCount;
+
+    // Counts are computed at render (refresh on navigation); the queue pages themselves update live.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) return;
+        var user = (await AuthState).User;
+        if (user.IsInRole("Lead") && user.FindFirst("emp_no")?.Value is { Length: > 0 } emp)
+            leadCount = await LeadHandler.PendingCountAsync(emp);
+        if (user.IsInRole("HR"))
+            hrCount = await HrHandler.PendingCountAsync();
+        if (user.IsInRole("Caterer") && int.TryParse(user.FindFirst("caterer_id")?.Value, out var cid))
+            catererCount = await OrdersHandler.PendingCountAsync(cid);
+    }
+}

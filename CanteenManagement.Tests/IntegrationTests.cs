@@ -2,6 +2,7 @@ using System.Net;
 using CanteenManagement.Client.Features.Requests.CreateRequest;
 using CanteenManagement.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using static CanteenManagement.Tests.HttpHelpers;
 
@@ -59,37 +60,40 @@ public class IntegrationTests
             ids = Scenario.Build(db);
             Seed.User(db, "staff", RoleName.Employee, empNo: ids.StaffEmpNo);
             Seed.User(db, "lead", RoleName.Lead, empNo: ids.LeadEmpNo);
-            Seed.Employee(db, "EMPHR", "HR Person", grade: 6, designation: "HR Manager"); // "HR" -> HR role
-            Seed.User(db, "hr", RoleName.HR, empNo: "EMPHR");
+            Seed.User(db, "hr", RoleName.HR, empNo: "EMPHR"); // EMPHR + "hruser" already seeded by Scenario.Build
             // caterer user "cata" already seeded by Scenario.Build
         });
 
-        requestId = (await factory.WithScope(db => Scenario.Submit(db, TestDb.Config(7), ids.StaffEmpNo, ids))).RequestId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<CreateRequestHandler>();
+            requestId = (await handler.SubmitAsync(Scenario.BuildInput(ids.StaffEmpNo, ids), null)).RequestId;
+        }
 
-        // Lead approves
-        var lead = factory.NewClient();
-        await Login(lead, "lead", "Pass@123");
-        await PostForm(lead, "/approvals/lead", "/approvals/lead/decide",
-            new() { ["requestId"] = requestId, ["action"] = "approve" });
-        Assert.Equal(RequestStatus.PendingHR, StatusOf(factory, requestId));
+        // The queue pages now act over SignalR (@onclick -> handler), so drive the post-creation
+        // lifecycle through the app's DI-resolved handlers rather than the legacy form endpoints.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            var leadH = sp.GetRequiredService<CanteenManagement.Client.Features.Approvals.LeadQueue.LeadQueueHandler>();
+            var hrH = sp.GetRequiredService<CanteenManagement.Client.Features.Approvals.HrQueue.HrQueueHandler>();
+            var ordersH = sp.GetRequiredService<CanteenManagement.Client.Features.Caterer.Orders.CatererOrdersHandler>();
 
-        // HR approves
-        var hr = factory.NewClient();
-        await Login(hr, "hr", "Pass@123");
-        await PostForm(hr, "/approvals/hr", "/approvals/hr/decide",
-            new() { ["requestId"] = requestId, ["action"] = "approve" });
-        Assert.Equal(RequestStatus.PendingCaterer, StatusOf(factory, requestId));
+            await leadH.DecideAsync(requestId, ids.LeadEmpNo, 1, approve: true, comment: null);
+            Assert.Equal(RequestStatus.PendingHR, StatusOf(factory, requestId));
 
-        // Caterer accepts and advances to Completed
-        var cat = factory.NewClient();
-        await Login(cat, "cata", "Pass@123");
-        await PostForm(cat, "/caterer/orders", "/caterer/orders/accept", new() { ["requestId"] = requestId });
-        Assert.Equal(RequestStatus.CatererAccepted, StatusOf(factory, requestId));
-        for (var i = 0; i < 3; i++)
-            await PostForm(cat, "/caterer/orders", "/caterer/orders/advance", new() { ["requestId"] = requestId });
-        Assert.Equal(RequestStatus.Completed, StatusOf(factory, requestId));
+            await hrH.DecideAsync(requestId, ids.HrUserId, approve: true, comment: null);
+            Assert.Equal(RequestStatus.PendingCaterer, StatusOf(factory, requestId));
 
-        // Initiator reviews
+            await ordersH.AcceptAsync(requestId, ids.CatererId, 1);
+            Assert.Equal(RequestStatus.CatererAccepted, StatusOf(factory, requestId));
+            await ordersH.AdvanceAsync(requestId, ids.CatererId, 1);
+            await ordersH.AdvanceAsync(requestId, ids.CatererId, 1);
+            await ordersH.AdvanceAsync(requestId, ids.CatererId, 1);
+            Assert.Equal(RequestStatus.Completed, StatusOf(factory, requestId));
+        }
+
+        // Initiator reviews over HTTP (the review form is still a static-SSR form with an antiforgery token).
         var staff = factory.NewClient();
         await Login(staff, "staff", "Pass@123");
         await PostForm(staff, $"/requests/review/{requestId}", "/requests/review",

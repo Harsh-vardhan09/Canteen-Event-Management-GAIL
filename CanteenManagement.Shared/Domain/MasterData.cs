@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace CanteenManagement.Shared.Domain;
 
 public class Employee
@@ -5,10 +7,13 @@ public class Employee
     public string EmpNo { get; set; } = null!;
     public string EmpName { get; set; } = null!;
     public string Designation { get; set; } = null!;
-    public int Grade { get; set; }
+    public int Grade { get; set; } // stored as INT
     public EntityStatus Status { get; set; } = EntityStatus.Active;
     public string Location { get; set; } = null!;
     public string? ReportsTo { get; set; }
+
+    [NotMapped] public int GradeValue => Grade;
+    [NotMapped] public bool IsLead => Grade > 4;
 }
 
 public class Role

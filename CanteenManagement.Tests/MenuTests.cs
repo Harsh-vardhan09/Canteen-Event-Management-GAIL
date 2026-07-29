@@ -22,7 +22,7 @@ public class MenuTests
         Assert.Equal(EntityStatus.Pending, added.Status);
 
         // The initiator's menu (Active items only) must exclude the pending item.
-        var groups = await new CreateRequestHandler(t.NewContext(), TestDb.Config(7)).GetMenuItemsAsync(menu.MenuId, caterer.CatererId);
+        var groups = await new CreateRequestHandler(t.Factory, TestDb.Config(7), t.Notifier).GetMenuItemsAsync(menu.MenuId, caterer.CatererId);
         var itemIds = groups.SelectMany(g => g.Items).Select(i => i.ItemId).ToList();
 
         Assert.Contains(activeItem.ItemId, itemIds);

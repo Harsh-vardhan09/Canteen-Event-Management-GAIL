@@ -12,14 +12,15 @@ public record ApprovalRow(ApprovalStage Stage, DecisionType Decision, string? Co
 public record RequestDetailVm(EventRequest Request, string VenueName, string MealType, string CatererName,
     List<ItemDetail> Items, List<EventRequestVip> Vips, List<ApprovalRow> Approvals, RequestReview? Review);
 
-public class MyRequestsHandler(AppDbContext db)
+public class MyRequestsHandler(IDbContextFactory<AppDbContext> factory)
 {
     private static readonly RequestStatus[] RejectedStatuses =
         [RequestStatus.RejectedByLead, RequestStatus.RejectedByHR, RequestStatus.DeclinedByCaterer];
 
     public async Task<List<MyRequestRow>> GetMineAsync(string empNo)
     {
-        var reqs = await db.EventRequests
+        await using var db = await factory.CreateDbContextAsync();
+        var reqs = await db.EventRequests.AsNoTracking()
             .Where(r => r.InitiatorEmpNo == empNo)
             .OrderByDescending(r => r.CreatedDate)
             .Select(r => new { r.RequestId, r.EventDate, Meal = r.MealTypeMenu.MenuName, Caterer = r.Caterer.CatererName, r.Status })
@@ -53,12 +54,16 @@ public class MyRequestsHandler(AppDbContext db)
         }).ToList();
     }
 
-    public Task<List<Notification>> GetUnreadNotificationsAsync(string empNo) =>
-        db.Notifications.Where(n => n.EmpNo == empNo && !n.IsRead)
+    public async Task<List<Notification>> GetUnreadNotificationsAsync(string empNo)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Notifications.AsNoTracking().Where(n => n.EmpNo == empNo && !n.IsRead)
             .OrderByDescending(n => n.CreatedDate).ToListAsync();
+    }
 
     public async Task DismissNotificationsAsync(string empNo)
     {
+        await using var db = await factory.CreateDbContextAsync();
         await db.Notifications.Where(n => n.EmpNo == empNo && !n.IsRead)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true));
     }
@@ -66,7 +71,8 @@ public class MyRequestsHandler(AppDbContext db)
     // Returns null if the request doesn't exist or isn't visible to this caller.
     public async Task<RequestDetailVm?> GetDetailAsync(string requestId, string empNo, bool isAdmin)
     {
-        var r = await db.EventRequests
+        await using var db = await factory.CreateDbContextAsync();
+        var r = await db.EventRequests.AsNoTracking()
             .Include(x => x.Venue)
             .Include(x => x.MealTypeMenu)
             .Include(x => x.Caterer)

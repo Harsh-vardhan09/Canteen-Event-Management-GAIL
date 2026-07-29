@@ -1,14 +1,19 @@
 @page "/approvals/hr"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "HR")]
+@using CanteenManagement.Client.Features.Approvals
+@using CanteenManagement.Client.Features.Realtime
 @inject HrQueueHandler Handler
+@inject RequestChangeNotifier Notifier
+@implements IDisposable
 
 <PageTitle>HR approvals</PageTitle>
 
 <h1>HR approval queue</h1>
 
-@if (Msg is not null)
+@if (message is not null)
 {
-    <div class="alert @AlertClass">@MessageText</div>
+    <div class="alert @alertClass">@message</div>
 }
 
 @if (queue.Count == 0)
@@ -24,16 +29,11 @@ else
             <div class="card-body">
                 <RequestDetailView Request="req" />
                 <div class="d-flex gap-2 align-items-start mt-3">
-                    <PostButton Action="/approvals/hr/decide" Label="Approve" Css="btn-success"
-                                Fields="@(new() { ["requestId"] = req.RequestId, ["action"] = "approve" })" />
-                    <form method="post" action="/approvals/hr/decide" class="d-flex gap-1">
-                        <AntiforgeryToken />
-                        <input type="hidden" name="requestId" value="@req.RequestId" />
-                        <input type="hidden" name="action" value="reject" />
-                        <input name="comment" class="form-control form-control-sm" style="width:16rem"
-                               placeholder="Reason (required to reject)" required />
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
-                    </form>
+                    <button class="btn btn-sm btn-success" disabled="@busy" @onclick="() => Decide(req.RequestId, true)">Approve</button>
+                    <input class="form-control form-control-sm" style="width:16rem" placeholder="Reason (required to reject)"
+                           @bind="rejectComments[req.RequestId]" @bind:event="oninput" disabled="@busy" />
+                    <button class="btn btn-sm btn-outline-danger" disabled="@(busy || string.IsNullOrWhiteSpace(Comment(req.RequestId)))"
+                            @onclick="() => Decide(req.RequestId, false)">Reject</button>
                 </div>
             </div>
         </div>
@@ -41,18 +41,51 @@ else
 }
 
 @code {
-    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private List<CanteenManagement.Shared.Domain.EventRequest> queue = [];
+    private readonly Dictionary<string, string> rejectComments = [];
+    private int actorUserId;
+    private bool busy;
+    private string? message;
+    private string alertClass = "alert-success";
 
-    private string AlertClass => Msg == "ok" ? "alert-success" : "alert-warning";
-    private string MessageText => Msg switch
+    protected override async Task OnInitializedAsync()
     {
-        "ok" => "Decision recorded.",
-        "already" => "That request had already been decided.",
-        "comment" => "A comment is required to reject.",
-        _ => "",
-    };
+        var user = (await AuthState!).User;
+        int.TryParse(user.FindFirst("user_id")?.Value, out actorUserId);
+        queue = await Handler.GetQueueAsync();
+    }
 
-    protected override async Task OnInitializedAsync() => queue = await Handler.GetQueueAsync();
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) Notifier.Changed += OnChanged;
+    }
+
+    private string Comment(string requestId) => rejectComments.TryGetValue(requestId, out var c) ? c : "";
+
+    private void OnChanged() => _ = InvokeAsync(async () => { queue = await Handler.GetQueueAsync(); StateHasChanged(); });
+
+    private async Task Decide(string requestId, bool approve)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            var outcome = await Handler.DecideAsync(requestId, actorUserId, approve, Comment(requestId));
+            (message, alertClass) = outcome switch
+            {
+                DecisionOutcome.Ok => ("Decision recorded.", "alert-success"),
+                DecisionOutcome.AlreadyDecided => ("That request had already been decided.", "alert-warning"),
+                DecisionOutcome.CommentRequired => ("A comment is required to reject.", "alert-warning"),
+                DecisionOutcome.Forbidden => ("You are not authorised to decide this request.", "alert-warning"),
+                _ => ("Request not found.", "alert-warning"),
+            };
+            rejectComments.Remove(requestId);
+            queue = await Handler.GetQueueAsync();
+        }
+        finally { busy = false; }
+    }
+
+    public void Dispose() => Notifier.Changed -= OnChanged;
 }

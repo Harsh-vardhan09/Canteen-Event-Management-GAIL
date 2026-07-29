@@ -12,7 +12,7 @@ public class RoutingTests
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
 
-        var (id, status) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.StaffEmpNo, ids);
+        var (id, status) = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids);
 
         Assert.Equal(RequestStatus.PendingLead, status);
         // A Lead approval row exists for this request.
@@ -25,7 +25,7 @@ public class RoutingTests
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
 
-        var (id, status) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.SeniorEmpNo, ids);
+        var (id, status) = await Scenario.Submit(t, TestDb.Config(7), ids.SeniorEmpNo, ids);
 
         Assert.Equal(RequestStatus.PendingHR, status);
         // No Lead approval row is created when the Lead stage is skipped.
@@ -40,7 +40,7 @@ public class RoutingTests
         var ids = Scenario.Build(t.Db);
         Seed.Employee(t.Db, "EMPORPHAN", "Orphan", grade: 3); // low grade, no reports_to
 
-        var (_, status) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), "EMPORPHAN", ids);
+        var (_, status) = await Scenario.Submit(t, TestDb.Config(7), "EMPORPHAN", ids);
 
         Assert.Equal(RequestStatus.PendingHR, status);
     }
@@ -51,7 +51,7 @@ public class RoutingTests
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db, itemPrice: 150m);
 
-        var (id, _) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.StaffEmpNo, ids, qty: 3);
+        var (id, _) = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids, qty: 3);
 
         var req = await t.NewContext().EventRequests.Include(r => r.Items).SingleAsync(r => r.RequestId == id);
         Assert.Equal(150m, req.Items.Single().UnitPriceSnapshot);

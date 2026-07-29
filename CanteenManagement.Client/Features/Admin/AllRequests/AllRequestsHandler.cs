@@ -12,7 +12,7 @@ public record AdminRequestDetailVm(EventRequest Request, List<ApprovalTrailRow> 
 
 public enum CancelOutcome { Ok, NotFound, NotCancellable, ReasonRequired }
 
-public class AllRequestsHandler(AppDbContext db)
+public class AllRequestsHandler(AppDbContext db, CanteenManagement.Client.Features.Realtime.RequestChangeNotifier notifier)
 {
     private static readonly RequestStatus[] Terminal =
         [RequestStatus.Completed, RequestStatus.CancelledByAdmin,
@@ -87,6 +87,7 @@ public class AllRequestsHandler(AppDbContext db)
 
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        notifier.NotifyChanged();
         return CancelOutcome.Ok;
     }
 

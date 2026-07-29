@@ -12,7 +12,7 @@ public class ReviewTests
     {
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
-        var (id, status) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.StaffEmpNo, ids);
+        var (id, status) = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids);
         Assert.Equal(RequestStatus.PendingLead, status);
 
         var outcome = await new ReviewHandler(t.NewContext()).SubmitAsync(id, ids.StaffEmpNo, 1, rating: 5, comment: "nice");

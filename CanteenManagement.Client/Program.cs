@@ -11,9 +11,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+// Factory so handlers can create a short-lived context per operation (avoids stale tracking
+// and concurrent-use errors on long-lived interactive circuits). A scoped context sourced from
+// the factory is also registered so static-SSR handlers keep working unchanged.
+builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseMySql(builder.Configuration.GetConnectionString("CanteenDb"),
         new MySqlServerVersion(new Version(8, 0, 36))));
+builder.Services.AddScoped<AppDbContext>(sp =>
+    sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
+
+builder.Services.AddSingleton<CanteenManagement.Client.Features.Realtime.RequestChangeNotifier>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -24,7 +31,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+    // Approving as a Lead requires the Lead role AND a grade above 4.
+    .AddPolicy("CanApproveAsLead", p => p.RequireRole("Lead").RequireAssertion(ctx =>
+        int.TryParse(ctx.User.FindFirst("grade")?.Value, out var g) && g > 4));
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AuthenticationStateProvider, CookieAuthenticationStateProvider>();

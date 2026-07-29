@@ -1,3 +1,4 @@
+using CanteenManagement.Client.Features.Realtime;
 using CanteenManagement.Shared.Common;
 using CanteenManagement.Shared.Data;
 using CanteenManagement.Shared.Domain;
@@ -5,11 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CanteenManagement.Client.Features.Approvals.HrQueue;
 
-public class HrQueueHandler(AppDbContext db)
+public class HrQueueHandler(IDbContextFactory<AppDbContext> factory, RequestChangeNotifier notifier)
 {
-    // All PendingHR requests — any HR user sees the whole queue.
-    public Task<List<EventRequest>> GetQueueAsync() =>
-        db.EventRequests
+    public async Task<List<EventRequest>> GetQueueAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.EventRequests.AsNoTracking()
             .Where(r => r.Status == RequestStatus.PendingHR)
             .Include(r => r.Venue)
             .Include(r => r.MealTypeMenu)
@@ -19,19 +21,32 @@ public class HrQueueHandler(AppDbContext db)
             .Include(r => r.Items).ThenInclude(i => i.Item)
             .OrderBy(r => r.CreatedDate)
             .ToListAsync();
+    }
+
+    public async Task<int> PendingCountAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.EventRequests.AsNoTracking().CountAsync(r => r.Status == RequestStatus.PendingHR);
+    }
 
     public async Task<DecisionOutcome> DecideAsync(string requestId, int actorUserId, bool approve, string? comment)
     {
         if (!approve && string.IsNullOrWhiteSpace(comment))
             return DecisionOutcome.CommentRequired;
 
+        await using var db = await factory.CreateDbContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
         await db.LockEventRequestAsync(requestId);
 
         var req = await db.EventRequests.Include(r => r.Approvals)
             .FirstOrDefaultAsync(r => r.RequestId == requestId);
         if (req is null) return DecisionOutcome.NotFound;
-        if (req.Status != RequestStatus.PendingHR) return DecisionOutcome.AlreadyDecided;
+        if (req.Status != RequestStatus.PendingHR) return DecisionOutcome.AlreadyDecided; // stale/double-submit guard
+
+        // Defensive re-check: the actor must actually hold the HR role.
+        var actor = await db.AppUsers.Include(u => u.Role).FirstOrDefaultAsync(u => u.UserId == actorUserId);
+        if (actor is null || actor.Role.RoleName != RoleName.HR)
+            return DecisionOutcome.Forbidden;
 
         var approval = req.Approvals.First(a => a.Stage == ApprovalStage.HR);
         approval.ActorUserId = actorUserId;
@@ -57,6 +72,7 @@ public class HrQueueHandler(AppDbContext db)
 
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        notifier.NotifyChanged();
         return DecisionOutcome.Ok;
     }
 }

@@ -1,6 +1,10 @@
 @page "/requests/mine"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Employee,Lead,HR")]
+@using CanteenManagement.Client.Features.Realtime
 @inject MyRequestsHandler Handler
+@inject RequestChangeNotifier Notifier
+@implements IDisposable
 
 <PageTitle>My requests</PageTitle>
 
@@ -21,10 +25,7 @@
                 }
             </ul>
         </div>
-        <form method="post" action="/notifications/dismiss">
-            <AntiforgeryToken />
-            <button type="submit" class="btn btn-sm btn-outline-secondary">Dismiss</button>
-        </form>
+        <button class="btn btn-sm btn-outline-secondary" @onclick="Dismiss">Dismiss</button>
     </div>
 }
 
@@ -72,14 +73,33 @@ else
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     private List<MyRequestRow> rows = [];
     private List<Notification> notifications = [];
+    private string empNo = "";
 
     protected override async Task OnInitializedAsync()
     {
-        var empNo = (await AuthState!).User.FindFirst("emp_no")?.Value;
-        if (!string.IsNullOrEmpty(empNo))
-        {
-            rows = await Handler.GetMineAsync(empNo);
-            notifications = await Handler.GetUnreadNotificationsAsync(empNo);
-        }
+        empNo = (await AuthState!).User.FindFirst("emp_no")?.Value ?? "";
+        await Reload();
     }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) Notifier.Changed += OnChanged;
+    }
+
+    private async Task Reload()
+    {
+        if (string.IsNullOrEmpty(empNo)) return;
+        rows = await Handler.GetMineAsync(empNo);
+        notifications = await Handler.GetUnreadNotificationsAsync(empNo);
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () => { await Reload(); StateHasChanged(); });
+
+    private async Task Dismiss()
+    {
+        await Handler.DismissNotificationsAsync(empNo);
+        await Reload();
+    }
+
+    public void Dispose() => Notifier.Changed -= OnChanged;
 }

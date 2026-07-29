@@ -26,9 +26,9 @@ public class SequenceTests
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
 
-        var r1 = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.StaffEmpNo, ids);
-        var r2 = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.StaffEmpNo, ids);
-        var r3 = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.StaffEmpNo, ids);
+        var r1 = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids);
+        var r2 = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids);
+        var r3 = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids);
 
         var set = new HashSet<string> { r1.RequestId, r2.RequestId, r3.RequestId };
         Assert.Equal(3, set.Count);

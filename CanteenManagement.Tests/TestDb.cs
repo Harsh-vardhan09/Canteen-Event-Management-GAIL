@@ -1,3 +1,4 @@
+using CanteenManagement.Client.Features.Realtime;
 using CanteenManagement.Shared.Data;
 using CanteenManagement.Shared.Domain;
 using Microsoft.Data.Sqlite;
@@ -12,6 +13,8 @@ public sealed class TestDb : IDisposable
 {
     private readonly SqliteConnection _conn;
     public AppDbContext Db { get; }
+    public IDbContextFactory<AppDbContext> Factory { get; }
+    public RequestChangeNotifier Notifier { get; } = new();
 
     public TestDb()
     {
@@ -20,6 +23,7 @@ public sealed class TestDb : IDisposable
         Db = NewContext();
         Db.Database.EnsureCreated();
         Seed.Roles(Db);
+        Factory = new TestDbFactory(_conn);
     }
 
     public AppDbContext NewContext() =>
@@ -34,6 +38,13 @@ public sealed class TestDb : IDisposable
         Db.Dispose();
         _conn.Dispose();
     }
+}
+
+// Hands out contexts that share the fixture's single open in-memory connection.
+public sealed class TestDbFactory(SqliteConnection conn) : IDbContextFactory<AppDbContext>
+{
+    public AppDbContext CreateDbContext() =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options);
 }
 
 // Seed helpers used across tests.

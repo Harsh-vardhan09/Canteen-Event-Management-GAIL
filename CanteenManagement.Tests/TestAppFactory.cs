@@ -30,7 +30,10 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
                 (d.ServiceType.IsGenericType && d.ServiceType.GenericTypeArguments.Contains(typeof(AppDbContext)))).ToList();
             foreach (var d in remove) services.Remove(d);
 
-            services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
+            // Mirror the app: a factory over the shared SQLite connection plus a scoped context from it.
+            services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(_conn));
+            services.AddScoped<AppDbContext>(sp =>
+                sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
         });
     }
 

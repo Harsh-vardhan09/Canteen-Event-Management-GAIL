@@ -1,3 +1,4 @@
+using CanteenManagement.Client.Features.Realtime;
 using CanteenManagement.Shared.Common;
 using CanteenManagement.Shared.Data;
 using CanteenManagement.Shared.Domain;
@@ -5,20 +6,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CanteenManagement.Client.Features.Requests.CreateRequest;
 
-public class CreateRequestHandler(AppDbContext db, IConfiguration config)
+public class CreateRequestHandler(IDbContextFactory<AppDbContext> factory, IConfiguration config, RequestChangeNotifier notifier)
 {
     public async Task<(List<Venue> venues, List<CanteenManagement.Shared.Domain.Caterer> caterers, List<Menu> mealTypes)> GetOptionsAsync()
     {
-        var venues = await db.Venues.Where(v => v.Status == EntityStatus.Active).OrderBy(v => v.VenueName).ToListAsync();
-        var caterers = await db.Caterers.Where(c => c.Status == EntityStatus.Active).OrderBy(c => c.CatererName).ToListAsync();
-        var mealTypes = await db.Menus.Where(m => m.Status == EntityStatus.Active).OrderBy(m => m.MenuId).ToListAsync();
+        await using var db = await factory.CreateDbContextAsync();
+        var venues = await db.Venues.AsNoTracking().Where(v => v.Status == EntityStatus.Active).OrderBy(v => v.VenueName).ToListAsync();
+        var caterers = await db.Caterers.AsNoTracking().Where(c => c.Status == EntityStatus.Active).OrderBy(c => c.CatererName).ToListAsync();
+        var mealTypes = await db.Menus.AsNoTracking().Where(m => m.Status == EntityStatus.Active).OrderBy(m => m.MenuId).ToListAsync();
         return (venues, caterers, mealTypes);
     }
 
     // Active items for the chosen meal type (Menu) and caterer, grouped by MenuType.
     public async Task<List<MenuGroupVm>> GetMenuItemsAsync(int menuId, int catererId)
     {
-        var items = await db.MenuItems
+        await using var db = await factory.CreateDbContextAsync();
+        var items = await db.MenuItems.AsNoTracking()
             .Where(i => i.CatererId == catererId && i.Status == EntityStatus.Active && i.MenuType.MenuId == menuId)
             .Include(i => i.MenuType)
             .OrderBy(i => i.MenuType.MenuTypeName).ThenBy(i => i.ItemName)
@@ -33,6 +36,7 @@ public class CreateRequestHandler(AppDbContext db, IConfiguration config)
 
     public async Task<(string RequestId, RequestStatus Status)> SubmitAsync(CreateRequestInput input, int? actingUserId)
     {
+        await using var db = await factory.CreateDbContextAsync();
         var emp = await db.Employees.FirstAsync(e => e.EmpNo == input.InitiatorEmpNo);
         var autoSkipMinGrade = config.GetValue<int>("Workflow:AutoSkipLeadMinGrade");
         var skipLead = emp.Grade >= autoSkipMinGrade || emp.ReportsTo is null;
@@ -102,6 +106,7 @@ public class CreateRequestHandler(AppDbContext db, IConfiguration config)
         db.AddAudit(actingUserId, "request.create", nameof(EventRequest), requestId, $"{request.Status}, est {total:0.00}");
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        notifier.NotifyChanged();
         return (requestId, request.Status);
     }
 

@@ -46,10 +46,10 @@ public class CatererTests
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db); // caterer "Cat A" owns the request's menu
         var catB = Seed.Caterer(t.Db, "Cat B");
-        var (id, _) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.SeniorEmpNo, ids);
-        await Scenario.HrApprove(t, id); // -> PendingCaterer for Cat A
+        var (id, _) = await Scenario.Submit(t, TestDb.Config(7), ids.SeniorEmpNo, ids);
+        await Scenario.HrApprove(t, id, ids); // -> PendingCaterer for Cat A
 
-        var outcome = await new CatererOrdersHandler(t.NewContext()).AcceptAsync(id, catB.CatererId, 1);
+        var outcome = await new CatererOrdersHandler(t.Factory, t.Notifier).AcceptAsync(id, catB.CatererId, 1);
 
         Assert.Equal(DecisionOutcome.Forbidden, outcome);
         Assert.Equal(RequestStatus.PendingCaterer, (await t.NewContext().EventRequests.FindAsync(id))!.Status);
@@ -61,11 +61,11 @@ public class CatererTests
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
         var catB = Seed.Caterer(t.Db, "Cat B");
-        var (id, _) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.SeniorEmpNo, ids);
-        await Scenario.HrApprove(t, id); // PendingCaterer for Cat A
+        var (id, _) = await Scenario.Submit(t, TestDb.Config(7), ids.SeniorEmpNo, ids);
+        await Scenario.HrApprove(t, id, ids); // PendingCaterer for Cat A
 
-        var aQueue = await new CatererOrdersHandler(t.NewContext()).GetPendingAsync(ids.CatererId);
-        var bQueue = await new CatererOrdersHandler(t.NewContext()).GetPendingAsync(catB.CatererId);
+        var aQueue = await new CatererOrdersHandler(t.Factory, t.Notifier).GetPendingAsync(ids.CatererId);
+        var bQueue = await new CatererOrdersHandler(t.Factory, t.Notifier).GetPendingAsync(catB.CatererId);
 
         Assert.Contains(aQueue, r => r.RequestId == id);
         Assert.DoesNotContain(bQueue, r => r.RequestId == id);
@@ -76,8 +76,8 @@ public class CatererTests
     {
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
-        var (id, _) = await Scenario.Submit(t.NewContext(), TestDb.Config(7), ids.SeniorEmpNo, ids);
-        await Scenario.HrApprove(t, id); // PendingCaterer
+        var (id, _) = await Scenario.Submit(t, TestDb.Config(7), ids.SeniorEmpNo, ids);
+        await Scenario.HrApprove(t, id, ids); // PendingCaterer
 
         // Can't advance before accepting.
         Assert.Equal(DecisionOutcome.AlreadyDecided, await Scenario.CatererAdvance(t, id, ids.CatererId));
