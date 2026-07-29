@@ -18,10 +18,19 @@ else
 
     @if (Msg is not null)
     {
-        <div class="alert @(Msg == "Ok" ? "alert-success" : "alert-warning")">@CancelMessage</div>
+        <div class="alert @(Msg is "Ok" or "ReassignOk" or "ReassignLeadOk" ? "alert-success" : "alert-warning")">@StatusMessage</div>
     }
 
     <RequestDetailView Request="detail.Request" />
+
+    @if (detail.Request.Status == RequestStatus.PendingLead)
+    {
+        <p class="mb-1">Assigned lead: <strong>@(detail.AssignedLeadName ?? "(unassigned)")</strong></p>
+    }
+    @if (detail.Request.Status == RequestStatus.PendingHR)
+    {
+        <p class="mb-1">Assigned HR: <strong>@(detail.AssignedHrName ?? "(unassigned)")</strong></p>
+    }
 
     <h5 class="mt-3">Approval trail</h5>
     <table class="table table-sm" style="max-width:760px">
@@ -56,6 +65,42 @@ else
         </tbody>
     </table>
 
+    @if (detail.Request.Status == RequestStatus.PendingLead && detail.Leads.Count > 0)
+    {
+        <h5 class="mt-3">Reassign approving lead</h5>
+        <form method="post" action="/admin/requests/reassign-lead" class="d-flex gap-2 flex-wrap" style="max-width:760px">
+            <AntiforgeryToken />
+            <input type="hidden" name="requestId" value="@detail.Request.RequestId" />
+            <select name="newLeadEmpNo" class="form-select form-select-sm" style="width:20rem" required>
+                <option value="" disabled selected>Choose lead…</option>
+                @foreach (var l in detail.Leads)
+                {
+                    <option value="@l.EmpNo">@l.EmpName — @l.EmpNo — @l.Designation</option>
+                }
+            </select>
+            <input name="reason" class="form-control form-control-sm" style="width:18rem" placeholder="Reason (required)" required />
+            <button type="submit" class="btn btn-sm btn-primary">Reassign lead</button>
+        </form>
+    }
+
+    @if (detail.Request.Status == RequestStatus.PendingHR && detail.HrUsers.Count > 0)
+    {
+        <h5 class="mt-3">Reassign HR</h5>
+        <form method="post" action="/admin/requests/reassign-hr" class="d-flex gap-2 flex-wrap" style="max-width:760px">
+            <AntiforgeryToken />
+            <input type="hidden" name="requestId" value="@detail.Request.RequestId" />
+            <select name="newHrEmpNo" class="form-select form-select-sm" style="width:20rem" required>
+                <option value="" disabled selected>Choose HR…</option>
+                @foreach (var h in detail.HrUsers)
+                {
+                    <option value="@h.EmpNo">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
+                }
+            </select>
+            <input name="reason" class="form-control form-control-sm" style="width:18rem" placeholder="Reason (required)" required />
+            <button type="submit" class="btn btn-sm btn-primary">Reassign</button>
+        </form>
+    }
+
     @if (Cancellable)
     {
         <h5 class="mt-3 text-danger">Cancel this request</h5>
@@ -81,11 +126,21 @@ else
 
     private bool Cancellable => detail is not null && !Terminal.Contains(detail.Request.Status);
 
-    private string CancelMessage => Msg switch
+    private string StatusMessage => Msg switch
     {
         "Ok" => "Request cancelled.",
         "NotCancellable" => "That request is already in a final state and can't be cancelled.",
         "ReasonRequired" => "A reason is required to cancel.",
+        "ReassignOk" => "Request reassigned to the selected HR.",
+        "ReassignNotPending" => "Only requests pending HR can be reassigned.",
+        "ReassignReasonRequired" => "A reason is required to reassign.",
+        "ReassignInvalidHr" => "That selection is not an active HR user.",
+        "ReassignNotFound" => "Request not found.",
+        "ReassignLeadOk" => "Approving lead reassigned.",
+        "ReassignLeadNotPending" => "Only requests pending Lead approval can be reassigned.",
+        "ReassignLeadReasonRequired" => "A reason is required to reassign.",
+        "ReassignLeadInvalidLead" => "That selection is not a valid lead.",
+        "ReassignLeadNotFound" => "Request not found.",
         _ => "",
     };
 

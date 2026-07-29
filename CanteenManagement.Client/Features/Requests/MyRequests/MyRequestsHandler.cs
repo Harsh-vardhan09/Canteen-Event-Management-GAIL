@@ -23,7 +23,7 @@ public class MyRequestsHandler(IDbContextFactory<AppDbContext> factory)
         var reqs = await db.EventRequests.AsNoTracking()
             .Where(r => r.InitiatorEmpNo == empNo)
             .OrderByDescending(r => r.CreatedDate)
-            .Select(r => new { r.RequestId, r.EventDate, Meal = r.MealTypeMenu.MenuName, Caterer = r.Caterer.CatererName, r.Status })
+            .Select(r => new { r.RequestId, r.EventDate, Meals = r.Meals.Select(m => m.Menu.MenuName).ToList(), Caterer = r.Caterer.CatererName, r.Status })
             .ToListAsync();
 
         // For rejected requests, pull the rejecting approval (stage, actor, comment).
@@ -49,7 +49,7 @@ public class MyRequestsHandler(IDbContextFactory<AppDbContext> factory)
         {
             rejByReq.TryGetValue(r.RequestId, out var rej);
             var by = rej?.ActorUserId is int id && actorNames.TryGetValue(id, out var n) ? n : null;
-            return new MyRequestRow(r.RequestId, r.EventDate, r.Meal, r.Caterer, r.Status,
+            return new MyRequestRow(r.RequestId, r.EventDate, string.Join(", ", r.Meals), r.Caterer, r.Status,
                 rej?.Stage, by, rej?.Comment, reviewedIds.Contains(r.RequestId));
         }).ToList();
     }
@@ -74,8 +74,9 @@ public class MyRequestsHandler(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
         var r = await db.EventRequests.AsNoTracking()
             .Include(x => x.Venue)
-            .Include(x => x.MealTypeMenu)
+            .Include(x => x.Meals).ThenInclude(m => m.Menu)
             .Include(x => x.Caterer)
+            .Include(x => x.AssignedLead)
             .Include(x => x.Vips)
             .Include(x => x.Items).ThenInclude(i => i.Item)
             .Include(x => x.Approvals)
@@ -100,6 +101,6 @@ public class MyRequestsHandler(IDbContextFactory<AppDbContext> factory)
 
         var review = await db.RequestReviews.FirstOrDefaultAsync(x => x.RequestId == requestId);
 
-        return new RequestDetailVm(r, r.Venue.VenueName, r.MealTypeMenu.MenuName, r.Caterer.CatererName, items, r.Vips.ToList(), approvals, review);
+        return new RequestDetailVm(r, r.Venue.VenueName, string.Join(", ", r.Meals.Select(m => m.Menu.MenuName)), r.Caterer.CatererName, items, r.Vips.ToList(), approvals, review);
     }
 }

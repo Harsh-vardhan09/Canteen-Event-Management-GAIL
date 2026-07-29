@@ -1,9 +1,30 @@
 @page "/admin"
 @attribute [Authorize(Roles = "Admin")]
+@inject CanteenManagement.Client.Features.Admin.WorkflowSettings.WorkflowSettingsHandler WorkflowHandler
 
 <PageTitle>Admin</PageTitle>
 
 <h1>Admin Home</h1>
+
+@if (noDesignatedHr)
+{
+    <div class="alert alert-danger">
+        <strong>No designated HR is configured.</strong> Catering requests cannot route to HR and new
+        submissions that skip the Lead stage will be blocked.
+        <a href="/admin/workflow" class="alert-link">Set the designated HR</a>.
+    </div>
+}
+
 <AuthorizeView>
     <p>Welcome, @context.User.Identity?.Name. The admin console arrives in a later module.</p>
 </AuthorizeView>
+
+@code {
+    private bool noDesignatedHr;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var vm = await WorkflowHandler.GetVmAsync();
+        noDesignatedHr = vm.DesignatedEmpNo is null;
+    }
+}

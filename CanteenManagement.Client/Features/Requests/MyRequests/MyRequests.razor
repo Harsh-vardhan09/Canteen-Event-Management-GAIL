@@ -37,7 +37,7 @@ else
 {
     <table class="table table-sm align-middle">
         <thead>
-            <tr><th>Request ID</th><th>Event date</th><th>Meal type</th><th>Caterer</th><th>Status</th><th></th></tr>
+            <tr><th>Request ID</th><th>Event date</th><th>Meals</th><th>Caterer</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var r in rows)
@@ -45,7 +45,12 @@ else
                 <tr>
                     <td>@r.RequestId</td>
                     <td>@r.EventDate.ToString("yyyy-MM-dd")</td>
-                    <td>@r.MealType</td>
+                    <td>
+                        @foreach (var meal in r.MealType.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <span class="badge text-bg-secondary me-1">@meal</span>
+                        }
+                    </td>
                     <td>@r.Caterer</td>
                     <td><span class="badge @RequestStatusUi.Css(r.Status)">@r.Status</span></td>
                     <td class="d-flex gap-1">

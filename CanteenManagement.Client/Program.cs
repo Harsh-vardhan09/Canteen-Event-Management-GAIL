@@ -53,6 +53,7 @@ builder.Services.AddScoped<CanteenManagement.Client.Features.Caterer.Orders.Cate
 builder.Services.AddScoped<CanteenManagement.Client.Features.Requests.Review.ReviewHandler>();
 builder.Services.AddScoped<CanteenManagement.Client.Features.Dashboards.CatererHomeHandler>();
 builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.AllRequests.AllRequestsHandler>();
+builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.WorkflowSettings.WorkflowSettingsHandler>();
 builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.MisReports.MisReportsHandler>();
 builder.Services.AddScoped<CanteenManagement.Client.Features.Admin.AuditTrail.AuditTrailHandler>();
 

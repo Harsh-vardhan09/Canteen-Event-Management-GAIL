@@ -22,7 +22,8 @@ public static class ApprovalsEndpoints
         app.MapPost("/approvals/hr/decide", async (HttpContext http, HrQueueHandler handler,
                 [FromForm] string requestId, [FromForm] string action, [FromForm] string? comment) =>
         {
-            var outcome = await handler.DecideAsync(requestId, UserId(http), action == "approve", comment);
+            var empNo = http.User.FindFirstValue(AppClaims.EmpNo) ?? "";
+            var outcome = await handler.DecideAsync(requestId, empNo, UserId(http), action == "approve", comment);
             return Results.Redirect($"/approvals/hr?msg={Code(outcome)}");
         }).RequireAuthorization(p => p.RequireRole("HR"));
 
@@ -43,6 +44,7 @@ public static class ApprovalsEndpoints
         DecisionOutcome.AlreadyDecided => "already",
         DecisionOutcome.CommentRequired => "comment",
         DecisionOutcome.Forbidden => "forbidden",
+        DecisionOutcome.HrNotConfigured => "hrnotconfigured",
         _ => "notfound",
     };
 }

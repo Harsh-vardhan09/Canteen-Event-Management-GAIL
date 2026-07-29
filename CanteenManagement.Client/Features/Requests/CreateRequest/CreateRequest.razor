@@ -1,7 +1,10 @@
 @page "/requests/new"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Employee,Lead,HR")]
+@using CanteenManagement.Shared.Common
+@using Microsoft.JSInterop
 @inject CreateRequestHandler Handler
+@inject IJSRuntime JS
 
 <PageTitle>New catering request</PageTitle>
 
@@ -32,10 +35,6 @@ else
             <label class="form-label">Date</label>
             <input type="date" class="form-control" @bind="eventDate" />
         </div>
-        <div class="col-md-3">
-            <label class="form-label">Time</label>
-            <input type="time" class="form-control" @bind="eventTime" />
-        </div>
         <div class="col-md-6">
             <label class="form-label">Venue</label>
             <select class="form-select" @bind="venueId">
@@ -48,7 +47,7 @@ else
         </div>
         <div class="col-md-6">
             <label class="form-label">Caterer</label>
-            <select class="form-select" @bind="catererId" @bind:after="LoadMenuAsync">
+            <select class="form-select" @bind="catererId" @bind:after="OnCatererChangedAsync">
                 <option value="0" disabled selected>Select caterer…</option>
                 @foreach (var c in caterers)
                 {
@@ -57,46 +56,103 @@ else
             </select>
         </div>
         <div class="col-12">
-            <label class="form-label d-block">Meal type</label>
-            @foreach (var m in mealTypes)
+            <label class="form-label d-block">Meals (select one or more — same caterer for all)</label>
+            @foreach (var p in panels)
             {
                 <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="meal" id="meal-@m.MenuId"
-                           checked="@(mealMenuId == m.MenuId)" @onchange="@(() => SelectMealAsync(m.MenuId))" />
-                    <label class="form-check-label" for="meal-@m.MenuId">@m.MenuName</label>
+                    <input class="form-check-input" type="checkbox" id="meal-@p.Menu.MenuId"
+                           checked="@p.Selected" @onchange="e => ToggleMealAsync(p, (bool)e.Value!)"
+                           disabled="@(catererId == 0)" />
+                    <label class="form-check-label" for="meal-@p.Menu.MenuId">@p.Menu.MenuName</label>
                 </div>
+            }
+            @if (catererId == 0)
+            {
+                <div class="form-text">Select a caterer first.</div>
+            }
+        </div>
+        <div class="col-md-6">
+            @if (skipLead)
+            {
+                <div class="alert alert-info mb-0">Your grade allows direct submission to HR — no lead approval required.</div>
+            }
+            else
+            {
+                <label class="form-label">Approving lead</label>
+                <select class="form-select" @bind="selectedLeadEmpNo">
+                    @if (defaultLeadEmpNo is null)
+                    {
+                        <option value="" disabled selected>Select a lead…</option>
+                    }
+                    @foreach (var l in leads)
+                    {
+                        <option value="@l.EmpNo">@l.EmpName — @l.EmpNo — @l.Designation@(l.EmpNo == defaultLeadEmpNo ? " (your reporting lead)" : "")</option>
+                    }
+                </select>
+                @if (defaultLeadEmpNo is not null && selectedLeadEmpNo != defaultLeadEmpNo)
+                {
+                    <label class="form-label mt-2">Reason for selecting a different lead</label>
+                    <input class="form-control" @bind="leadReason" @bind:event="oninput"
+                           placeholder="e.g. Reporting lead on leave until 5 Aug" />
+                }
             }
         </div>
     </div>
 
-    @if (mealMenuId > 0 && catererId > 0)
+    @foreach (var p in panels.Where(p => p.Selected))
     {
-        <h5 class="mt-4">Menu items</h5>
-        @if (groups.Count == 0)
-        {
-            <p class="text-muted">This caterer has no active items for the selected meal type.</p>
-        }
-        else
-        {
-            @foreach (var group in groups)
-            {
-                <div class="card mb-2" style="max-width:640px">
-                    <div class="card-header py-1"><strong>@group.MenuTypeName</strong></div>
-                    <ul class="list-group list-group-flush">
-                        @foreach (var line in group.Items)
-                        {
-                            <li class="list-group-item d-flex align-items-center gap-2">
-                                <span class="flex-grow-1">@line.Name @(string.IsNullOrEmpty(line.Size) ? "" : $"({line.Size})")</span>
-                                <span class="text-muted">@line.Price.ToString("0.00")</span>
-                                <input type="number" min="0" class="form-control form-control-sm" style="width:5rem"
-                                       @bind="line.Qty" @bind:event="oninput" />
-                            </li>
-                        }
-                    </ul>
+        <div class="card mb-3 mt-3" style="max-width:720px">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@p.Menu.MenuName</strong>
+                <span class="text-muted">Subtotal: @p.Subtotal.ToString("0.00")</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-auto">
+                        <label class="form-label mb-0 small">Serving time</label>
+                        <input type="time" class="form-control form-control-sm" @bind="p.ServingTime" />
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-0 small">Headcount</label>
+                        <input type="number" min="1" class="form-control form-control-sm" style="width:6rem"
+                               @bind="p.Headcount" @bind:event="oninput" />
+                    </div>
                 </div>
-            }
-            <p class="fs-5">Estimated total: <strong>@Total.ToString("0.00")</strong></p>
+                @if (p.Groups.Count == 0)
+                {
+                    <p class="text-muted mb-0">This caterer has no active items for @p.Menu.MenuName.</p>
+                }
+                else
+                {
+                    @foreach (var group in p.Groups)
+                    {
+                        <div class="mb-2">
+                            <div class="fw-bold small">@group.MenuTypeName</div>
+                            <ul class="list-group list-group-flush">
+                                @foreach (var line in group.Items)
+                                {
+                                    <li class="list-group-item d-flex align-items-center gap-2 py-1">
+                                        <span class="flex-grow-1">@line.Name @(string.IsNullOrEmpty(line.Size) ? "" : $"({line.Size})")</span>
+                                        <span class="text-muted">@line.Price.ToString("0.00")</span>
+                                        <input type="number" min="0" class="form-control form-control-sm" style="width:5rem"
+                                               @bind="line.Qty" @bind:event="oninput" />
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+
+    @if (panels.Any(p => p.Selected))
+    {
+        @if (TimeWarning is not null)
+        {
+            <div class="alert alert-warning py-2" style="max-width:720px">@TimeWarning</div>
         }
+        <p class="fs-5">Estimated total: <strong>@Total.ToString("0.00")</strong></p>
     }
 
     <h5 class="mt-4">VIP guests</h5>
@@ -125,16 +181,32 @@ else
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
+    // Per-menu meal panel: whether it's selected, its serving time / headcount, and its item lists.
+    private sealed class MealPanel(Menu menu)
+    {
+        public Menu Menu { get; } = menu;
+        public bool Selected { get; set; }
+        public TimeOnly ServingTime { get; set; } = new(12, 0);
+        public int Headcount { get; set; } = 1;
+        public List<MenuGroupVm> Groups { get; set; } = [];
+        public decimal Subtotal => Groups.SelectMany(g => g.Items).Sum(i => i.Qty * i.Price);
+        public bool HasItems => Groups.SelectMany(g => g.Items).Any(i => i.Qty > 0);
+    }
+
     private List<Venue> venues = [];
     private List<Shared.Domain.Caterer> caterers = [];
-    private List<Menu> mealTypes = [];
-    private List<MenuGroupVm> groups = [];
+    private List<MealPanel> panels = [];
     private List<VipInput> vips = [new()];
+
+    private List<LeadOption> leads = [];
+    private string? defaultLeadEmpNo;
+    private bool skipLead;
+    private string? selectedLeadEmpNo;
+    private string leadReason = "";
 
     private string title = "";
     private DateOnly eventDate = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
-    private TimeOnly eventTime = new(12, 0);
-    private int venueId, mealMenuId, catererId;
+    private int venueId, catererId, prevCatererId;
 
     private string? error;
     private string? createdId;
@@ -144,27 +216,72 @@ else
     private string initiatorEmpNo = "";
     private int? actingUserId;
 
-    private decimal Total => groups.SelectMany(g => g.Items).Sum(i => i.Qty * i.Price);
+    private decimal Total => panels.Where(p => p.Selected).Sum(p => p.Subtotal);
+
+    // Natural meal order for the chronological warning (lower = earlier in the day).
+    private static int Rank(string menu) => menu switch
+    {
+        "Breakfast" => 0, "Tea" => 1, "High Tea" => 2, "Lunch" => 3, _ => 99
+    };
+
+    private string? TimeWarning
+    {
+        get
+        {
+            var sel = panels.Where(p => p.Selected).ToList();
+            if (sel.Count < 2) return null;
+            if (sel.Select(p => p.ServingTime).Distinct().Count() != sel.Count)
+                return "Two meals share the same serving time.";
+            var ordered = sel.OrderBy(p => Rank(p.Menu.MenuName)).ToList();
+            for (var i = 1; i < ordered.Count; i++)
+                if (ordered[i].ServingTime <= ordered[i - 1].ServingTime)
+                    return "Serving times aren't in the usual meal order (a later meal is timed before an earlier one). You can still submit.";
+            return null;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        (venues, caterers, mealTypes) = await Handler.GetOptionsAsync();
         var user = (await AuthState!).User;
         initiatorEmpNo = user.FindFirst("emp_no")?.Value ?? "";
         if (int.TryParse(user.FindFirst("user_id")?.Value, out var uid)) actingUserId = uid;
+
+        var opts = await Handler.GetOptionsAsync(initiatorEmpNo);
+        venues = opts.Venues; caterers = opts.Caterers;
+        panels = opts.MealTypes.Select(m => new MealPanel(m)).ToList();
+        leads = opts.Leads; defaultLeadEmpNo = opts.DefaultLeadEmpNo; skipLead = opts.SkipLead;
+        selectedLeadEmpNo = defaultLeadEmpNo;
     }
 
-    private async Task SelectMealAsync(int menuId)
+    private async Task ToggleMealAsync(MealPanel p, bool check)
     {
-        mealMenuId = menuId;
-        await LoadMenuAsync();
+        if (check)
+        {
+            p.Selected = true;
+            p.Groups = catererId > 0 ? await Handler.GetMenuItemsAsync(p.Menu.MenuId, catererId) : [];
+        }
+        else
+        {
+            // Confirm before discarding chosen items; if declined, keep the meal selected.
+            if (p.HasItems && !await JS.InvokeAsync<bool>("confirm", $"Clear the items selected for {p.Menu.MenuName}?"))
+                return;
+            p.Selected = false;
+            p.Groups = [];
+        }
     }
 
-    private async Task LoadMenuAsync()
+    private async Task OnCatererChangedAsync()
     {
-        groups = mealMenuId > 0 && catererId > 0
-            ? await Handler.GetMenuItemsAsync(mealMenuId, catererId)
-            : [];
+        // Switching caterer invalidates every meal's item list; warn if anything would be lost.
+        if (panels.Any(p => p.Selected && p.HasItems) &&
+            !await JS.InvokeAsync<bool>("confirm", "Changing the caterer clears item selections for all meals. Continue?"))
+        {
+            catererId = prevCatererId; // revert
+            return;
+        }
+        prevCatererId = catererId;
+        foreach (var p in panels.Where(p => p.Selected))
+            p.Groups = catererId > 0 ? await Handler.GetMenuItemsAsync(p.Menu.MenuId, catererId) : [];
     }
 
     private async Task SubmitAsync()
@@ -172,10 +289,22 @@ else
         error = null;
         if (string.IsNullOrWhiteSpace(title)) { error = "Enter an event title."; return; }
         if (venueId == 0) { error = "Select a venue."; return; }
-        if (mealMenuId == 0) { error = "Select a meal type."; return; }
         if (catererId == 0) { error = "Select a caterer."; return; }
-        if (Total <= 0 || groups.SelectMany(g => g.Items).All(i => i.Qty <= 0)) { error = "Select at least one item."; return; }
+
+        var selected = panels.Where(p => p.Selected).ToList();
+        if (selected.Count == 0) { error = "Select at least one meal."; return; }
+        var emptyMeal = selected.FirstOrDefault(p => !p.HasItems);
+        if (emptyMeal is not null) { error = $"Select at least one item for {emptyMeal.Menu.MenuName}."; return; }
+        var badHead = selected.FirstOrDefault(p => p.Headcount < 1);
+        if (badHead is not null) { error = $"Headcount for {badHead.Menu.MenuName} must be at least 1."; return; }
+
         if (vips.All(v => string.IsNullOrWhiteSpace(v.Name))) { error = "Add at least one VIP guest."; return; }
+        if (!skipLead)
+        {
+            if (string.IsNullOrEmpty(selectedLeadEmpNo)) { error = "Select an approving lead."; return; }
+            if (defaultLeadEmpNo is not null && selectedLeadEmpNo != defaultLeadEmpNo && string.IsNullOrWhiteSpace(leadReason))
+            { error = "Enter a reason for selecting a different lead."; return; }
+        }
 
         submitting = true;
         try
@@ -184,15 +313,36 @@ else
             {
                 Title = title,
                 EventDate = eventDate,
-                EventTime = eventTime,
                 VenueId = venueId,
-                MealMenuId = mealMenuId,
                 CatererId = catererId,
                 InitiatorEmpNo = initiatorEmpNo,
-                Quantities = groups.SelectMany(g => g.Items).Where(i => i.Qty > 0).ToDictionary(i => i.ItemId, i => i.Qty),
+                AssignedLeadEmpNo = skipLead ? null : selectedLeadEmpNo,
+                LeadOverrideReason = (!skipLead && defaultLeadEmpNo is not null && selectedLeadEmpNo != defaultLeadEmpNo) ? leadReason : null,
+                Meals = selected.Select(p => new MealInput
+                {
+                    MenuId = p.Menu.MenuId,
+                    ServingTime = p.ServingTime,
+                    Headcount = p.Headcount,
+                    Quantities = p.Groups.SelectMany(g => g.Items).Where(i => i.Qty > 0).ToDictionary(i => i.ItemId, i => i.Qty),
+                }).ToList(),
                 Vips = vips,
             };
             var result = await Handler.SubmitAsync(input, actingUserId);
+            if (result.Error != SubmitError.None)
+            {
+                error = result.Error switch
+                {
+                    SubmitError.HrNotConfigured => "Catering approvals are not configured. Contact the administrator.",
+                    SubmitError.LeadRequired => "Select an approving lead.",
+                    SubmitError.LeadInvalid => "The selected approving lead is not valid.",
+                    SubmitError.ReasonRequired => "Enter a reason for selecting a different lead.",
+                    SubmitError.NoMeals => "Select at least one meal.",
+                    SubmitError.DuplicateMeal => "Each meal type can only be added once.",
+                    SubmitError.MealEmpty => "Each selected meal needs at least one item.",
+                    _ => "Could not submit the request.",
+                };
+                return;
+            }
             createdId = result.RequestId;
             statusText = result.Status == RequestStatus.PendingHR ? "Pending HR" : "Pending Lead";
         }
@@ -205,7 +355,9 @@ else
     private void ResetForm()
     {
         createdId = null; statusText = null; error = null;
-        title = ""; venueId = 0; mealMenuId = 0; catererId = 0;
-        groups = []; vips = [new()];
+        title = ""; venueId = 0; catererId = 0; prevCatererId = 0;
+        foreach (var p in panels) { p.Selected = false; p.Groups = []; p.Headcount = 1; p.ServingTime = new(12, 0); }
+        vips = [new()];
+        selectedLeadEmpNo = defaultLeadEmpNo; leadReason = "";
     }
 }

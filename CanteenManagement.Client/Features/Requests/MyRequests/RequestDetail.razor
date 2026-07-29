@@ -19,32 +19,47 @@ else
 
     <dl class="row" style="max-width:720px">
         <dt class="col-sm-3">Title</dt><dd class="col-sm-9">@vm.Request.Title</dd>
-        <dt class="col-sm-3">When</dt><dd class="col-sm-9">@vm.Request.EventDate.ToString("yyyy-MM-dd") at @vm.Request.EventTime.ToString("HH:mm")</dd>
+        <dt class="col-sm-3">Date</dt><dd class="col-sm-9">@vm.Request.EventDate.ToString("yyyy-MM-dd")</dd>
         <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">@vm.VenueName</dd>
-        <dt class="col-sm-3">Meal type</dt><dd class="col-sm-9">@vm.MealType</dd>
         <dt class="col-sm-3">Caterer</dt><dd class="col-sm-9">@vm.CatererName</dd>
-        <dt class="col-sm-3">Estimated cost</dt><dd class="col-sm-9">@vm.Request.EstimatedCost.ToString("0.00")</dd>
+        @if (vm.Request.AssignedLead is not null)
+        {
+            <dt class="col-sm-3">Approving lead</dt>
+            <dd class="col-sm-9">
+                @vm.Request.AssignedLead.EmpName
+                @if (!string.IsNullOrWhiteSpace(vm.Request.LeadOverrideReason))
+                {
+                    <span class="text-muted">— @vm.Request.LeadOverrideReason</span>
+                }
+            </dd>
+        }
     </dl>
 
-    <h5>Items</h5>
-    <table class="table table-sm" style="max-width:720px">
-        <thead><tr><th>Item</th><th>Size</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Line total</th></tr></thead>
-        <tbody>
-            @foreach (var i in vm.Items)
-            {
-                <tr>
-                    <td>@i.Name</td>
-                    <td>@i.Size</td>
-                    <td class="text-end">@i.Quantity</td>
-                    <td class="text-end">@i.UnitPrice.ToString("0.00")</td>
-                    <td class="text-end">@((i.Quantity * i.UnitPrice).ToString("0.00"))</td>
-                </tr>
-            }
-        </tbody>
-        <tfoot>
-            <tr><th colspan="4" class="text-end">Total</th><th class="text-end">@vm.Request.EstimatedCost.ToString("0.00")</th></tr>
-        </tfoot>
-    </table>
+    <h5>Meals</h5>
+    @foreach (var m in vm.Request.Meals.OrderBy(m => m.ServingTime))
+    {
+        var lines = vm.Request.Items.Where(i => i.RequestMealId == m.RequestMealId).ToList();
+        <div class="mb-2" style="max-width:720px">
+            <div class="fw-bold">@m.Menu.MenuName — @m.ServingTime.ToString("HH:mm") (headcount @m.Headcount)</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Item</th><th>Size</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Line total</th></tr></thead>
+                <tbody>
+                    @foreach (var i in lines)
+                    {
+                        <tr>
+                            <td>@i.Item.ItemName</td>
+                            <td>@i.Item.Size</td>
+                            <td class="text-end">@i.Quantity</td>
+                            <td class="text-end">@i.UnitPriceSnapshot.ToString("0.00")</td>
+                            <td class="text-end">@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot><tr><th colspan="4" class="text-end">Subtotal</th><th class="text-end">@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</th></tr></tfoot>
+            </table>
+        </div>
+    }
+    <p style="max-width:720px"><strong>Estimated cost: @vm.Request.EstimatedCost.ToString("0.00")</strong></p>
 
     <h5>VIP guests</h5>
     <table class="table table-sm" style="max-width:720px">

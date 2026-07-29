@@ -17,12 +17,14 @@ public class EventRequest
 {
     public string RequestId { get; set; } = null!;
     public string Title { get; set; } = null!;
-    public DateOnly EventDate { get; set; }
-    public TimeOnly EventTime { get; set; }
+    public DateOnly EventDate { get; set; } // one calendar day; meals are timed within it
     public int VenueId { get; set; }
-    public int MealTypeMenuId { get; set; }
     public int CatererId { get; set; }
     public string InitiatorEmpNo { get; set; } = null!;
+    // Lead the initiator selected (defaults to their reports_to); reason set only on override.
+    public string? AssignedLeadEmpNo { get; set; }
+    public string? LeadOverrideReason { get; set; }
+    public string? AssignedHrEmpNo { get; set; }
     public RequestStatus Status { get; set; } = RequestStatus.Submitted;
     public ApprovalStage? CurrentStage { get; set; }
     public decimal EstimatedCost { get; set; }
@@ -30,12 +32,27 @@ public class EventRequest
     public DateTime? UpdatedDate { get; set; }
 
     public Venue Venue { get; set; } = null!;
-    public Menu MealTypeMenu { get; set; } = null!;
     public Caterer Caterer { get; set; } = null!;
     public Employee Initiator { get; set; } = null!;
+    public Employee? AssignedLead { get; set; }
+    public Employee? AssignedHr { get; set; }
+    public List<EventRequestMeal> Meals { get; set; } = [];
     public List<EventRequestVip> Vips { get; set; } = [];
     public List<EventRequestItem> Items { get; set; } = [];
     public List<RequestApproval> Approvals { get; set; } = [];
+}
+
+// A meal (Breakfast / Tea / High Tea / Lunch) within a request, with its own serving time.
+public class EventRequestMeal
+{
+    public int RequestMealId { get; set; }
+    public string RequestId { get; set; } = null!;
+    public int MenuId { get; set; } // FK -> menu.menu_id (INT in this schema)
+    public TimeOnly ServingTime { get; set; }
+    public int Headcount { get; set; } = 1;
+
+    public Menu Menu { get; set; } = null!;
+    public List<EventRequestItem> Items { get; set; } = [];
 }
 
 public class EventRequestVip
@@ -52,6 +69,7 @@ public class EventRequestItem
 {
     public int LineId { get; set; }
     public string RequestId { get; set; } = null!;
+    public int RequestMealId { get; set; } // the meal within the request this item belongs to
     public int ItemId { get; set; }
     public int Quantity { get; set; }
     public decimal UnitPriceSnapshot { get; set; }
@@ -88,6 +106,16 @@ public class Notification
     public string Message { get; set; } = null!;
     public bool IsRead { get; set; }
     public DateTime CreatedDate { get; set; }
+}
+
+// Single-row (id = 1) admin-managed config: which HR employee receives catering requests.
+public class WorkflowSetting
+{
+    public int SettingId { get; set; }
+    public string? DesignatedHrEmpNo { get; set; }
+    public string? BackupHrEmpNo { get; set; }
+    public string? UpdatedBy { get; set; }
+    public DateTime UpdatedOn { get; set; }
 }
 
 // One row per day; last_seq is bumped atomically to produce REQ-yyyyMMdd-NNNN ids.

@@ -232,6 +232,16 @@ namespace CanteenManagement.Shared.Data.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("request_id");
 
+                    b.Property<string>("AssignedHrEmpNo")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("assigned_hr_emp_no");
+
+                    b.Property<string>("AssignedLeadEmpNo")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("assigned_lead_emp_no");
+
                     b.Property<int>("CatererId")
                         .HasColumnType("int")
                         .HasColumnName("caterer_id");
@@ -254,19 +264,16 @@ namespace CanteenManagement.Shared.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("event_date");
 
-                    b.Property<TimeOnly>("EventTime")
-                        .HasColumnType("time(6)")
-                        .HasColumnName("event_time");
-
                     b.Property<string>("InitiatorEmpNo")
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("varchar(8)")
                         .HasColumnName("initiator_emp_no");
 
-                    b.Property<int>("MealTypeMenuId")
-                        .HasColumnType("int")
-                        .HasColumnName("meal_type_menu_id");
+                    b.Property<string>("LeadOverrideReason")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("lead_override_reason");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -290,11 +297,13 @@ namespace CanteenManagement.Shared.Data.Migrations
 
                     b.HasKey("RequestId");
 
+                    b.HasIndex("AssignedHrEmpNo");
+
+                    b.HasIndex("AssignedLeadEmpNo");
+
                     b.HasIndex("CatererId");
 
                     b.HasIndex("InitiatorEmpNo");
-
-                    b.HasIndex("MealTypeMenuId");
 
                     b.HasIndex("VenueId");
 
@@ -318,6 +327,10 @@ namespace CanteenManagement.Shared.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("quantity");
 
+                    b.Property<int>("RequestMealId")
+                        .HasColumnType("int")
+                        .HasColumnName("request_meal_id");
+
                     b.Property<string>("RequestId")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -335,7 +348,48 @@ namespace CanteenManagement.Shared.Data.Migrations
 
                     b.HasIndex("RequestId");
 
+                    b.HasIndex("RequestMealId");
+
                     b.ToTable("event_request_item");
+                });
+
+            modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequestMeal", b =>
+                {
+                    b.Property<int>("RequestMealId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("request_meal_id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("RequestMealId"));
+
+                    b.Property<int>("Headcount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("headcount");
+
+                    b.Property<int>("MenuId")
+                        .HasColumnType("int")
+                        .HasColumnName("menu_id");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("request_id");
+
+                    b.Property<TimeOnly>("ServingTime")
+                        .HasColumnType("time(6)")
+                        .HasColumnName("serving_time");
+
+                    b.HasKey("RequestMealId");
+
+                    b.HasIndex("MenuId");
+
+                    b.HasIndex("RequestId", "MenuId")
+                        .IsUnique();
+
+                    b.ToTable("event_request_meal");
                 });
 
             modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequestVip", b =>
@@ -734,6 +788,42 @@ namespace CanteenManagement.Shared.Data.Migrations
                     b.ToTable("venue");
                 });
 
+            modelBuilder.Entity("CanteenManagement.Shared.Domain.WorkflowSetting", b =>
+                {
+                    b.Property<int>("SettingId")
+                        .HasColumnType("int")
+                        .HasColumnName("setting_id");
+
+                    b.Property<string>("BackupHrEmpNo")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("backup_hr_emp_no");
+
+                    b.Property<string>("DesignatedHrEmpNo")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("designated_hr_emp_no");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_on");
+
+                    b.HasKey("SettingId");
+
+                    b.HasIndex("BackupHrEmpNo");
+
+                    b.HasIndex("DesignatedHrEmpNo");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.ToTable("workflow_setting");
+                });
+
             modelBuilder.Entity("CanteenManagement.Shared.Domain.AppUser", b =>
                 {
                     b.HasOne("CanteenManagement.Shared.Domain.Caterer", null)
@@ -762,6 +852,16 @@ namespace CanteenManagement.Shared.Data.Migrations
 
             modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequest", b =>
                 {
+                    b.HasOne("CanteenManagement.Shared.Domain.Employee", "AssignedHr")
+                        .WithMany()
+                        .HasForeignKey("AssignedHrEmpNo")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CanteenManagement.Shared.Domain.Employee", "AssignedLead")
+                        .WithMany()
+                        .HasForeignKey("AssignedLeadEmpNo")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CanteenManagement.Shared.Domain.Caterer", "Caterer")
                         .WithMany()
                         .HasForeignKey("CatererId")
@@ -774,23 +874,19 @@ namespace CanteenManagement.Shared.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("CanteenManagement.Shared.Domain.Menu", "MealTypeMenu")
-                        .WithMany()
-                        .HasForeignKey("MealTypeMenuId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("CanteenManagement.Shared.Domain.Venue", "Venue")
                         .WithMany()
                         .HasForeignKey("VenueId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("AssignedHr");
+
+                    b.Navigation("AssignedLead");
+
                     b.Navigation("Caterer");
 
                     b.Navigation("Initiator");
-
-                    b.Navigation("MealTypeMenu");
 
                     b.Navigation("Venue");
                 });
@@ -809,7 +905,30 @@ namespace CanteenManagement.Shared.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("CanteenManagement.Shared.Domain.EventRequestMeal", null)
+                        .WithMany("Items")
+                        .HasForeignKey("RequestMealId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequestMeal", b =>
+                {
+                    b.HasOne("CanteenManagement.Shared.Domain.EventRequest", null)
+                        .WithMany("Meals")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CanteenManagement.Shared.Domain.Menu", "Menu")
+                        .WithMany()
+                        .HasForeignKey("MenuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Menu");
                 });
 
             modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequestVip", b =>
@@ -894,13 +1013,38 @@ namespace CanteenManagement.Shared.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CanteenManagement.Shared.Domain.WorkflowSetting", b =>
+                {
+                    b.HasOne("CanteenManagement.Shared.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("BackupHrEmpNo")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CanteenManagement.Shared.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("DesignatedHrEmpNo")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CanteenManagement.Shared.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequest", b =>
                 {
                     b.Navigation("Approvals");
 
                     b.Navigation("Items");
 
+                    b.Navigation("Meals");
+
                     b.Navigation("Vips");
+                });
+
+            modelBuilder.Entity("CanteenManagement.Shared.Domain.EventRequestMeal", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("CanteenManagement.Shared.Domain.Menu", b =>

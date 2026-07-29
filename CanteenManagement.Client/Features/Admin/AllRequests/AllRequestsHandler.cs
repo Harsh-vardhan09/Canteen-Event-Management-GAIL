@@ -8,9 +8,12 @@ namespace CanteenManagement.Client.Features.Admin.AllRequests;
 public record AllRequestRow(string RequestId, DateOnly EventDate, RequestStatus Status, string Initiator, string Caterer, decimal EstimatedCost);
 public record AuditRow(DateTime When, string? User, string Action, string EntityName, string EntityId, string? Details);
 public record ApprovalTrailRow(ApprovalStage Stage, DecisionType Decision, string? Actor, DateTime? DecidedOn, string? Comment);
-public record AdminRequestDetailVm(EventRequest Request, List<ApprovalTrailRow> Trail, List<AuditRow> Audit);
+public record AdminRequestDetailVm(EventRequest Request, string? AssignedHrName, string? AssignedLeadName,
+    List<ApprovalTrailRow> Trail, List<AuditRow> Audit, List<HrOption> HrUsers, List<LeadOption> Leads);
 
 public enum CancelOutcome { Ok, NotFound, NotCancellable, ReasonRequired }
+public enum ReassignOutcome { Ok, NotFound, NotPending, ReasonRequired, InvalidHr }
+public enum ReassignLeadOutcome { Ok, NotFound, NotPending, ReasonRequired, InvalidLead }
 
 public class AllRequestsHandler(AppDbContext db, CanteenManagement.Client.Features.Realtime.RequestChangeNotifier notifier)
 {
@@ -41,14 +44,18 @@ public class AllRequestsHandler(AppDbContext db, CanteenManagement.Client.Featur
     public async Task<AdminRequestDetailVm?> GetDetailAsync(string requestId)
     {
         var r = await db.EventRequests
-            .Include(x => x.Venue).Include(x => x.MealTypeMenu).Include(x => x.Caterer)
+            .Include(x => x.Venue).Include(x => x.Meals).ThenInclude(m => m.Menu).Include(x => x.Caterer)
             .Include(x => x.Initiator).Include(x => x.Vips)
             .Include(x => x.Items).ThenInclude(i => i.Item)
             .Include(x => x.Approvals)
+            .Include(x => x.AssignedHr)
+            .Include(x => x.AssignedLead)
             .FirstOrDefaultAsync(x => x.RequestId == requestId);
         if (r is null) return null;
 
         var names = await UserNamesAsync();
+        var hrUsers = await HrRouting.ActiveHrUsersAsync(db);
+        var leads = await LeadRouting.ActiveLeadsAsync(db);
 
         var trail = r.Approvals.OrderBy(a => a.Stage)
             .Select(a => new ApprovalTrailRow(a.Stage, a.Decision,
@@ -60,7 +67,60 @@ public class AllRequestsHandler(AppDbContext db, CanteenManagement.Client.Featur
             .Select(a => new AuditRow(a.CreatedOn, a.UserId != null ? names[a.UserId.Value] : null, a.Action, a.EntityName, a.EntityId, a.Details))
             .ToListAsync();
 
-        return new AdminRequestDetailVm(r, trail, audit);
+        return new AdminRequestDetailVm(r, r.AssignedHr?.EmpName, r.AssignedLead?.EmpName, trail, audit, hrUsers, leads);
+    }
+
+    // Move a single PendingLead request to a different approving lead. Reason mandatory; audited.
+    public async Task<ReassignLeadOutcome> ReassignLeadAsync(string requestId, string newLeadEmpNo, string reason, int? actorUserId)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return ReassignLeadOutcome.ReasonRequired;
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.LockEventRequestAsync(requestId);
+
+        var req = await db.EventRequests.FirstOrDefaultAsync(r => r.RequestId == requestId);
+        if (req is null) return ReassignLeadOutcome.NotFound;
+        if (req.Status != RequestStatus.PendingLead) return ReassignLeadOutcome.NotPending;
+        if (!await LeadRouting.IsAssignableLeadAsync(db, newLeadEmpNo, req.InitiatorEmpNo))
+            return ReassignLeadOutcome.InvalidLead;
+
+        var prev = req.AssignedLeadEmpNo;
+        req.AssignedLeadEmpNo = newLeadEmpNo;
+        req.LeadOverrideReason = reason.Trim();
+        req.UpdatedDate = DateTime.Now;
+        db.AddAudit(actorUserId, "request.lead.reassign", nameof(EventRequest), requestId,
+            $"{prev ?? "(none)"} -> {newLeadEmpNo}: {reason.Trim()}");
+
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        notifier.NotifyChanged();
+        return ReassignLeadOutcome.Ok;
+    }
+
+    // Move a single in-flight (PendingHR) request to a different HR. Reason mandatory; audited.
+    public async Task<ReassignOutcome> ReassignHrAsync(string requestId, string newHrEmpNo, string reason, int? actorUserId)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return ReassignOutcome.ReasonRequired;
+        if (!(await HrRouting.ActiveHrUsersAsync(db)).Any(h => h.EmpNo == newHrEmpNo))
+            return ReassignOutcome.InvalidHr;
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.LockEventRequestAsync(requestId);
+
+        var req = await db.EventRequests.FirstOrDefaultAsync(r => r.RequestId == requestId);
+        if (req is null) return ReassignOutcome.NotFound;
+        if (req.Status != RequestStatus.PendingHR) return ReassignOutcome.NotPending;
+
+        var prev = req.AssignedHrEmpNo;
+        req.AssignedHrEmpNo = newHrEmpNo;
+        req.UpdatedDate = DateTime.Now;
+        db.AddAudit(actorUserId, "request.hr.reassign", nameof(EventRequest), requestId,
+            $"{prev ?? "(none)"} -> {newHrEmpNo}: {reason.Trim()}");
+
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        notifier.NotifyChanged();
+        return ReassignOutcome.Ok;
     }
 
     public async Task<CancelOutcome> CancelAsync(string requestId, string reason, int? actorUserId)

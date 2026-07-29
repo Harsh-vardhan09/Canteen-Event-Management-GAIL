@@ -49,6 +49,11 @@ else
             <table class="table table-sm"><thead><tr><th>Month</th><th class="text-end">Count</th></tr></thead>
                 <tbody>@foreach (var m in report.ByMonth) { <tr><td>@m.Key</td><td class="text-end">@m.Count</td></tr> }</tbody>
             </table>
+            <h5>Meals booked by type</h5>
+            <table class="table table-sm"><thead><tr><th>Meal</th><th class="text-end">Count</th></tr></thead>
+                <tbody>@foreach (var m in report.ByMeal) { <tr><td>@m.Key</td><td class="text-end">@m.Count</td></tr> }</tbody>
+            </table>
+            <p class="text-muted small">A multi-meal request is counted once per meal; cost is per request and not double-counted.</p>
         </div>
     </div>
 

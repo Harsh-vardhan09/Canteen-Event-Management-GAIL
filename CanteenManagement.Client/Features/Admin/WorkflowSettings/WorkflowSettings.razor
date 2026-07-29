@@ -1,0 +1,96 @@
+@page "/admin/workflow"
+@attribute [Authorize(Roles = "Admin")]
+@using CanteenManagement.Shared.Common
+@inject WorkflowSettingsHandler Handler
+
+<PageTitle>Workflow settings</PageTitle>
+
+<h1>Catering approval routing</h1>
+
+@if (Msg is not null)
+{
+    <div class="alert @(Msg == "Ok" ? "alert-success" : "alert-warning")">@Message</div>
+}
+
+@if (vm is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <div class="card mb-4" style="max-width:640px">
+        <div class="card-body">
+            <h5 class="card-title">Currently designated HR</h5>
+            @if (vm.DesignatedEmpNo is null)
+            {
+                <p class="text-danger mb-1"><strong>None configured.</strong> Catering requests cannot route to HR until you set one.</p>
+            }
+            else
+            {
+                <p class="fs-4 mb-1">@vm.DesignatedName <span class="text-muted fs-6">(@vm.DesignatedEmpNo)</span></p>
+                @if (vm.BackupEmpNo is not null)
+                {
+                    <p class="mb-1">Backup: <strong>@vm.BackupName</strong> <span class="text-muted">(@vm.BackupEmpNo)</span></p>
+                }
+                @if (vm.UpdatedOn is not null)
+                {
+                    <p class="text-muted mb-0">Last changed @vm.UpdatedOn.Value.ToString("yyyy-MM-dd HH:mm")@(vm.UpdatedByName is not null ? $" by {vm.UpdatedByName}" : "").</p>
+                }
+            }
+        </div>
+    </div>
+
+    @if (vm.HrUsers.Count == 0)
+    {
+        <div class="alert alert-warning">There are no active HR accounts to choose from. Create/activate an HR user first.</div>
+    }
+    else
+    {
+        <form method="post" action="/admin/workflow/save" style="max-width:640px">
+            <AntiforgeryToken />
+            <div class="mb-3">
+                <label class="form-label">Designated HR</label>
+                <select name="designatedEmpNo" class="form-select">
+                    <option value="">— none —</option>
+                    @foreach (var h in vm.HrUsers)
+                    {
+                        <option value="@h.EmpNo" selected="@(h.EmpNo == vm.DesignatedEmpNo)">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Backup HR (optional, must be a different person)</label>
+                <select name="backupEmpNo" class="form-select">
+                    <option value="">— none —</option>
+                    @foreach (var h in vm.HrUsers)
+                    {
+                        <option value="@h.EmpNo" selected="@(h.EmpNo == vm.BackupEmpNo)">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="reassignInFlight" value="true" id="reassign" />
+                <label class="form-check-label" for="reassign">
+                    Also reassign the @vm.InFlightPendingHr in-flight request(s) currently pending HR to the new designated HR.
+                    Leave unchecked to keep them with whoever they were assigned to.
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Save routing</button>
+        </form>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    private WorkflowSettingsVm? vm;
+
+    private string Message => Msg switch
+    {
+        "Ok" => "Routing saved.",
+        "SamePersonForBackup" => "The backup HR must be a different person from the designated HR.",
+        "InvalidHr" => "That selection is not an active HR user.",
+        _ => "",
+    };
+
+    protected override async Task OnInitializedAsync() => vm = await Handler.GetVmAsync();
+}

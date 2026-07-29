@@ -34,15 +34,18 @@ public class RoutingTests
     }
 
     [Fact]
-    public async Task NoReportsTo_RoutesToPendingHR_EvenWhenLowGrade()
+    public async Task NoReportsTo_StillRoutesToPendingLead_WhenLowGrade()
     {
+        // Module 13: no reports_to no longer skips the lead stage — a lead must be chosen and the
+        // request goes to PendingLead against that chosen lead.
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
         Seed.Employee(t.Db, "EMPORPHAN", "Orphan", grade: 3); // low grade, no reports_to
 
-        var (_, status) = await Scenario.Submit(t, TestDb.Config(7), "EMPORPHAN", ids);
+        var (id, status) = await Scenario.Submit(t, TestDb.Config(7), "EMPORPHAN", ids); // chooses EMPLEAD
 
-        Assert.Equal(RequestStatus.PendingHR, status);
+        Assert.Equal(RequestStatus.PendingLead, status);
+        Assert.Equal(ids.LeadEmpNo, (await t.NewContext().EventRequests.FindAsync(id))!.AssignedLeadEmpNo);
     }
 
     [Fact]

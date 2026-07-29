@@ -25,7 +25,13 @@ else
     @foreach (var req in queue)
     {
         <div class="card mb-3" style="max-width:760px">
-            <div class="card-header"><strong>@req.RequestId</strong></div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@req.RequestId</strong>
+                @if (!string.IsNullOrWhiteSpace(req.LeadOverrideReason))
+                {
+                    <span class="badge text-bg-info">Assigned by initiator — @req.LeadOverrideReason</span>
+                }
+            </div>
             <div class="card-body">
                 <RequestDetailView Request="req" />
                 <div class="d-flex gap-2 align-items-start mt-3">
@@ -71,6 +77,7 @@ else
     {
         if (!string.IsNullOrEmpty(leadEmpNo))
             queue = await Handler.GetQueueAsync(leadEmpNo);
+        foreach (var r in queue) rejectComments.TryAdd(r.RequestId, ""); // @bind reads this key during render
     }
 
     // Fired from any circuit when request state changes — reload and re-render on this circuit.
@@ -89,6 +96,7 @@ else
                 DecisionOutcome.AlreadyDecided => ("That request had already been decided.", "alert-warning"),
                 DecisionOutcome.CommentRequired => ("A comment is required to reject.", "alert-warning"),
                 DecisionOutcome.Forbidden => ("That request is not in your team.", "alert-warning"),
+                DecisionOutcome.HrNotConfigured => ("Catering approvals are not configured. Contact the administrator.", "alert-danger"),
                 _ => ("Request not found.", "alert-warning"),
             };
             rejectComments.Remove(requestId);

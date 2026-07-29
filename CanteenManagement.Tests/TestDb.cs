@@ -98,6 +98,17 @@ public static class Seed
         return u;
     }
 
+    // Sets (or creates) the single WorkflowSetting row's designated (and optional backup) HR.
+    public static void DesignatedHr(AppDbContext db, string? designatedEmpNo, string? backupEmpNo = null)
+    {
+        var s = db.WorkflowSettings.FirstOrDefault(w => w.SettingId == 1);
+        if (s is null) { s = new WorkflowSetting { SettingId = 1 }; db.WorkflowSettings.Add(s); }
+        s.DesignatedHrEmpNo = designatedEmpNo;
+        s.BackupHrEmpNo = backupEmpNo;
+        s.UpdatedOn = DateTime.Now;
+        db.SaveChanges();
+    }
+
     public static Venue Venue(AppDbContext db, string name = "Hall A")
     {
         var v = new Venue { VenueName = name, Location = "Delhi", Status = EntityStatus.Active, CreatedDate = DateTime.Now };

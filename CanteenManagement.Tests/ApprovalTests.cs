@@ -11,22 +11,22 @@ namespace CanteenManagement.Tests;
 public class ApprovalTests
 {
     [Fact]
-    public async Task LeadQueue_ReturnsOnlyThisLeadsDirectReports()
+    public async Task LeadQueue_ReturnsOnlyRequestsAssignedToThisLead()
     {
         using var t = new TestDb();
         var ids = Scenario.Build(t.Db);
-        // A second lead with their own report.
+        // A second lead who another request is assigned to.
         Seed.Employee(t.Db, "EMPLEAD2", "Other Lead", grade: 6);
         Seed.Employee(t.Db, "EMPOTHER", "Other Staff", grade: 4, reportsTo: "EMPLEAD2");
 
-        var (mine, _) = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids);
-        var (other, _) = await Scenario.Submit(t, TestDb.Config(7), "EMPOTHER", ids);
+        var (mine, _) = await Scenario.Submit(t, TestDb.Config(7), ids.StaffEmpNo, ids); // -> EMPLEAD
+        var (other, _) = await Scenario.Submit(t, TestDb.Config(7), "EMPOTHER", ids, leadEmpNo: "EMPLEAD2");
 
         var queue = await new LeadQueueHandler(t.Factory, t.Notifier).GetQueueAsync(ids.LeadEmpNo);
         var queueIds = queue.Select(r => r.RequestId).ToList();
 
         Assert.Contains(mine, queueIds);
-        Assert.DoesNotContain(other, queueIds); // belongs to EMPLEAD2
+        Assert.DoesNotContain(other, queueIds); // assigned to EMPLEAD2
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class ApprovalTests
 
         // HR stage (senior skips lead -> PendingHR)
         var (hrReq, _) = await Scenario.Submit(t, TestDb.Config(7), ids.SeniorEmpNo, ids);
-        var hrOutcome = await new HrQueueHandler(t.Factory, t.Notifier).DecideAsync(hrReq, 1, approve: false, comment: "");
+        var hrOutcome = await new HrQueueHandler(t.Factory, t.Notifier).DecideAsync(hrReq, ids.HrEmpNo, 1, approve: false, comment: "");
         Assert.Equal(DecisionOutcome.CommentRequired, hrOutcome);
         Assert.Equal(RequestStatus.PendingHR, (await t.NewContext().EventRequests.FindAsync(hrReq))!.Status);
 
@@ -69,7 +69,7 @@ public class ApprovalTests
 
         // HR: approve, then re-decide rejected.
         Assert.Equal(DecisionOutcome.Ok, await Scenario.HrApprove(t, id, ids));
-        var hrAgain = await new HrQueueHandler(t.Factory, t.Notifier).DecideAsync(id, 1, approve: true, comment: null);
+        var hrAgain = await new HrQueueHandler(t.Factory, t.Notifier).DecideAsync(id, ids.HrEmpNo, 1, approve: true, comment: null);
         Assert.Equal(DecisionOutcome.AlreadyDecided, hrAgain);
 
         // Caterer: accept, then re-accept rejected.

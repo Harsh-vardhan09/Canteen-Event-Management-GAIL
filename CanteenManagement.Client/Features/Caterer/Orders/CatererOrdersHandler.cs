@@ -14,7 +14,7 @@ public class CatererOrdersHandler(IDbContextFactory<AppDbContext> factory, Reque
 
     private static IQueryable<EventRequest> WithDetail(IQueryable<EventRequest> q) => q
         .Include(r => r.Venue)
-        .Include(r => r.MealTypeMenu)
+        .Include(r => r.Meals).ThenInclude(m => m.Menu)
         .Include(r => r.Caterer)
         .Include(r => r.Initiator)
         .Include(r => r.Vips)

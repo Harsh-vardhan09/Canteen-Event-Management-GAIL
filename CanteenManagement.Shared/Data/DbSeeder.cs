@@ -31,7 +31,10 @@ public static class DbSeeder
             new Employee { EmpNo = "EMP007", EmpName = "Vikram Joshi", Designation = "Engineer", Grade = 4, Location = "Mumbai", ReportsTo = "EMP004" },
             new Employee { EmpNo = "EMP008", EmpName = "Kavita Nair", Designation = "Officer", Grade = 3, Location = "Mumbai", ReportsTo = "EMP004" },
             new Employee { EmpNo = "EMP009", EmpName = "Suresh Patil", Designation = "Senior Officer", Grade = 5, Location = "Delhi", ReportsTo = "EMP003" },
-            new Employee { EmpNo = "EMP010", EmpName = "Anjali Das", Designation = "Officer", Grade = 3, Location = "Delhi", ReportsTo = "EMP003" });
+            new Employee { EmpNo = "EMP010", EmpName = "Anjali Das", Designation = "Officer", Grade = 3, Location = "Delhi", ReportsTo = "EMP003" },
+            // HR employees (designation contains "HR" -> HR role): gives the admin ≥3 to choose from.
+            new Employee { EmpNo = "EMP011", EmpName = "Meena Iyer", Designation = "HR Manager", Grade = 6, Location = "Delhi", ReportsTo = "EMP001" },
+            new Employee { EmpNo = "EMP012", EmpName = "Ravi Kumar", Designation = "HR Officer", Grade = 5, Location = "Mumbai", ReportsTo = "EMP001" });
 
         db.Venues.AddRange(
             new Venue { VenueName = "Conference Hall A", Location = "Delhi", CreatedBy = "system", CreatedDate = now },
@@ -47,7 +50,8 @@ public static class DbSeeder
         var tea = new Menu { MenuName = "Tea", CreatedBy = "system", CreatedDate = now, MenuTypes = { Type("Beverages"), Type("Snacks") } };
         var highTea = new Menu { MenuName = "High Tea", CreatedBy = "system", CreatedDate = now, MenuTypes = { Type("Beverages"), Type("Snacks"), Type("Sweets") } };
         var lunch = new Menu { MenuName = "Lunch", CreatedBy = "system", CreatedDate = now, MenuTypes = { Type("Starters"), Type("Mains"), Type("Beverages") } };
-        db.Menus.AddRange(tea, highTea, lunch);
+        var breakfast = new Menu { MenuName = "Breakfast", CreatedBy = "system", CreatedDate = now, MenuTypes = { Type("Beverages"), Type("Mains"), Type("Sides") } };
+        db.Menus.AddRange(tea, highTea, lunch, breakfast);
 
         MenuItem Item(MenuType type, string name, decimal price, string? size = null) => new()
         {
@@ -80,7 +84,13 @@ public static class DbSeeder
             Item(lunch.MenuTypes[1], "Veg Thali", 150, "Thali"),
             Item(lunch.MenuTypes[1], "Chicken Curry with Rice", 180, "Plate"),
             Item(lunch.MenuTypes[1], "Dal Makhani with Naan", 130, "Plate"),
-            Item(lunch.MenuTypes[2], "Buttermilk", 25, "Glass"));
+            Item(lunch.MenuTypes[2], "Buttermilk", 25, "Glass"),
+            Item(breakfast.MenuTypes[0], "Filter Coffee", 15, "Cup"),
+            Item(breakfast.MenuTypes[0], "Masala Chai", 12, "Cup"),
+            Item(breakfast.MenuTypes[1], "Idli Sambar", 40, "Plate"),
+            Item(breakfast.MenuTypes[1], "Poha", 30, "Plate"),
+            Item(breakfast.MenuTypes[1], "Bread Omelette", 45, "Plate"),
+            Item(breakfast.MenuTypes[2], "Fruit Bowl", 35, "Bowl"));
 
         db.AppUsers.Add(new AppUser
         {
@@ -89,6 +99,15 @@ public static class DbSeeder
             Role = roles[0],
             Status = EntityStatus.Active,
             CreatedDate = now,
+        });
+
+        // Single-row workflow config: designated HR receives catering requests.
+        db.WorkflowSettings.Add(new WorkflowSetting
+        {
+            SettingId = 1,
+            DesignatedHrEmpNo = "EMP002",
+            UpdatedBy = "EMP001",
+            UpdatedOn = now,
         });
 
         db.SaveChanges();

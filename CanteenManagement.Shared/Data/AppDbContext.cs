@@ -15,8 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<EventRequest> EventRequests => Set<EventRequest>();
+    public DbSet<EventRequestMeal> EventRequestMeals => Set<EventRequestMeal>();
     public DbSet<EventRequestVip> EventRequestVips => Set<EventRequestVip>();
     public DbSet<EventRequestItem> EventRequestItems => Set<EventRequestItem>();
+    public DbSet<WorkflowSetting> WorkflowSettings => Set<WorkflowSetting>();
     public DbSet<RequestApproval> RequestApprovals => Set<RequestApproval>();
     public DbSet<RequestReview> RequestReviews => Set<RequestReview>();
     public DbSet<RequestSequence> RequestSequences => Set<RequestSequence>();
@@ -82,14 +84,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.RequestId);
             e.Property(x => x.RequestId).HasMaxLength(20).ValueGeneratedNever();
             e.Property(x => x.InitiatorEmpNo).HasMaxLength(8);
+            e.Property(x => x.AssignedLeadEmpNo).HasMaxLength(8);
+            e.Property(x => x.AssignedHrEmpNo).HasMaxLength(8);
+            e.Property(x => x.LeadOverrideReason).HasMaxLength(255);
             e.Property(x => x.EstimatedCost).HasPrecision(10, 2);
             e.HasOne(x => x.Venue).WithMany().HasForeignKey(x => x.VenueId);
-            e.HasOne(x => x.MealTypeMenu).WithMany().HasForeignKey(x => x.MealTypeMenuId);
             e.HasOne(x => x.Caterer).WithMany().HasForeignKey(x => x.CatererId);
             e.HasOne(x => x.Initiator).WithMany().HasForeignKey(x => x.InitiatorEmpNo);
+            e.HasOne(x => x.AssignedLead).WithMany().HasForeignKey(x => x.AssignedLeadEmpNo).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.AssignedHr).WithMany().HasForeignKey(x => x.AssignedHrEmpNo).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.AssignedLeadEmpNo);
+            e.HasIndex(x => x.AssignedHrEmpNo);
+            e.HasMany(x => x.Meals).WithOne().HasForeignKey(x => x.RequestId);
             e.HasMany(x => x.Vips).WithOne().HasForeignKey(x => x.RequestId);
             e.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.RequestId);
             e.HasMany(x => x.Approvals).WithOne().HasForeignKey(x => x.RequestId);
+        });
+
+        modelBuilder.Entity<EventRequestMeal>(e =>
+        {
+            e.HasKey(x => x.RequestMealId);
+            e.Property(x => x.RequestId).HasMaxLength(20);
+            e.Property(x => x.Headcount).HasDefaultValue(1);
+            e.HasIndex(x => new { x.RequestId, x.MenuId }).IsUnique(); // a meal can't be added twice
+            e.HasOne(x => x.Menu).WithMany().HasForeignKey(x => x.MenuId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<EventRequestVip>(e =>
@@ -104,6 +122,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.RequestId).HasMaxLength(20);
             e.Property(x => x.UnitPriceSnapshot).HasPrecision(8, 2);
             e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId);
+            e.HasOne<EventRequestMeal>().WithMany(m => m.Items).HasForeignKey(x => x.RequestMealId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WorkflowSetting>(e =>
+        {
+            e.HasKey(x => x.SettingId);
+            e.Property(x => x.SettingId).ValueGeneratedNever();
+            e.Property(x => x.DesignatedHrEmpNo).HasMaxLength(8);
+            e.Property(x => x.BackupHrEmpNo).HasMaxLength(8);
+            e.Property(x => x.UpdatedBy).HasMaxLength(8);
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.DesignatedHrEmpNo).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.BackupHrEmpNo).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.UpdatedBy).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<RequestApproval>(e =>

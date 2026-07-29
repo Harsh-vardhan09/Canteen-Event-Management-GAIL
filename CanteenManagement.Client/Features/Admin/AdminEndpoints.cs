@@ -93,6 +93,29 @@ public static class AdminEndpoints
             else if (action == "reject") await h.RejectAsync(id, reason ?? "", UserId(http));
             return Results.Redirect("/admin/approvals");
         });
+
+        g.MapPost("/workflow/save", async (HttpContext http, WorkflowSettings.WorkflowSettingsHandler h,
+            [FromForm] string? designatedEmpNo, [FromForm] string? backupEmpNo, [FromForm] bool? reassignInFlight) =>
+        {
+            // An unchecked checkbox submits no field at all, so this must be optional.
+            var outcome = await h.SetAsync(designatedEmpNo, backupEmpNo, reassignInFlight == true, UserId(http));
+            return Results.Redirect($"/admin/workflow?msg={outcome}");
+        });
+
+        g.MapPost("/requests/reassign-hr", async (HttpContext http, AllRequests.AllRequestsHandler h,
+            [FromForm] string requestId, [FromForm] string newHrEmpNo, [FromForm] string reason) =>
+        {
+            var outcome = await h.ReassignHrAsync(requestId, newHrEmpNo, reason, UserId(http));
+            var msg = "Reassign" + outcome; // distinct from cancel tokens on the same page
+            return Results.Redirect($"/admin/requests/view/{requestId}?Msg={msg}");
+        });
+
+        g.MapPost("/requests/reassign-lead", async (HttpContext http, AllRequests.AllRequestsHandler h,
+            [FromForm] string requestId, [FromForm] string newLeadEmpNo, [FromForm] string reason) =>
+        {
+            var outcome = await h.ReassignLeadAsync(requestId, newLeadEmpNo, reason, UserId(http));
+            return Results.Redirect($"/admin/requests/view/{requestId}?Msg=ReassignLead{outcome}");
+        });
     }
 
     private static int? UserId(HttpContext http) =>

@@ -16,7 +16,7 @@ public record MisRawRow(string RequestId, DateOnly EventDate, string Status, str
 
 public record MisReport(
     DateOnly? From, DateOnly? To,
-    List<Count2> ByStatus, List<Count2> ByMonth,
+    List<Count2> ByStatus, List<Count2> ByMonth, List<Count2> ByMeal,
     List<CostGroup> ByLocation, List<CostGroup> ByCaterer,
     List<Turnaround> Turnarounds, List<CatererPerf> CatererPerformance,
     List<VipStat> Vips, List<MisRawRow> Rows);
@@ -41,6 +41,12 @@ public class MisReportsHandler(AppDbContext db)
             .Select(g => new Count2(g.Key, g.Count())).ToList();
 
         var byMonth = reqs.GroupBy(r => r.EventDate.ToString("yyyy-MM")).OrderBy(g => g.Key)
+            .Select(g => new Count2(g.Key, g.Count())).ToList();
+
+        // Each meal counts separately: a Breakfast+Lunch request counts once under each. Meal COUNTS
+        // only — cost stays per request (below), so nothing double-counts total cost.
+        var meals = await db.EventRequestMeals.Where(m => ids.Contains(m.RequestId)).Include(m => m.Menu).ToListAsync();
+        var byMeal = meals.GroupBy(m => m.Menu.MenuName).OrderBy(g => g.Key)
             .Select(g => new Count2(g.Key, g.Count())).ToList();
 
         var byLocation = reqs.GroupBy(r => r.Initiator.Location).OrderBy(g => g.Key)
@@ -74,7 +80,7 @@ public class MisReportsHandler(AppDbContext db)
             r.RequestId, r.EventDate, r.Status.ToString(), r.Initiator.EmpName, r.Initiator.Location,
             r.Caterer.CatererName, r.EstimatedCost, r.Vips.Count)).ToList();
 
-        return new MisReport(from, to, byStatus, byMonth, byLocation, byCaterer, turnarounds, catererPerf, vips, rows);
+        return new MisReport(from, to, byStatus, byMonth, byMeal, byLocation, byCaterer, turnarounds, catererPerf, vips, rows);
     }
 
     private static decimal Avg(IEnumerable<decimal> xs)
@@ -100,6 +106,7 @@ public class MisReportsHandler(AppDbContext db)
         using var wb = new XLWorkbook();
         Sheet(wb, "By Status", ["Status", "Count"], r.ByStatus.Select(x => new object[] { x.Key, x.Count }));
         Sheet(wb, "By Month", ["Month", "Count"], r.ByMonth.Select(x => new object[] { x.Key, x.Count }));
+        Sheet(wb, "By Meal", ["Meal", "Count"], r.ByMeal.Select(x => new object[] { x.Key, x.Count }));
         Sheet(wb, "By Location", ["Location", "Count", "Total", "Average"], r.ByLocation.Select(x => new object[] { x.Key, x.Count, x.Total, x.Average }));
         Sheet(wb, "By Caterer", ["Caterer", "Count", "Total", "Average"], r.ByCaterer.Select(x => new object[] { x.Key, x.Count, x.Total, x.Average }));
         Sheet(wb, "Turnaround", ["Stage", "Avg hours", "Samples"], r.Turnarounds.Select(x => new object[] { x.Stage, x.AvgHours ?? 0d, x.Samples }));

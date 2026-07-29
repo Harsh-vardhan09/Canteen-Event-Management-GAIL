@@ -16,16 +16,33 @@
     <div class="alert @alertClass">@message</div>
 }
 
-@if (queue.Count == 0)
+@if (vm.Items.Count == 0)
 {
-    <p class="text-muted">No requests are waiting for HR approval.</p>
+    @if (!vm.Configured)
+    {
+        <p class="text-muted">No designated HR is configured. Ask an administrator to set one.</p>
+    }
+    else
+    {
+        <p class="text-muted">
+            No requests are routed to you. Catering requests are currently routed to
+            <strong>@vm.DesignatedHrName</strong>.
+        </p>
+    }
 }
 else
 {
-    @foreach (var req in queue)
+    @foreach (var item in vm.Items)
     {
+        var req = item.Request;
         <div class="card mb-3" style="max-width:760px">
-            <div class="card-header"><strong>@req.RequestId</strong></div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@req.RequestId</strong>
+                @if (item.CoveringForName is not null)
+                {
+                    <span class="badge text-bg-info">covering for @item.CoveringForName</span>
+                }
+            </div>
             <div class="card-body">
                 <RequestDetailView Request="req" />
                 <div class="d-flex gap-2 align-items-start mt-3">
@@ -43,8 +60,9 @@ else
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    private List<CanteenManagement.Shared.Domain.EventRequest> queue = [];
+    private HrQueueVm vm = new([], null, false);
     private readonly Dictionary<string, string> rejectComments = [];
+    private string hrEmpNo = "";
     private int actorUserId;
     private bool busy;
     private string? message;
@@ -53,8 +71,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState!).User;
+        hrEmpNo = user.FindFirst("emp_no")?.Value ?? "";
         int.TryParse(user.FindFirst("user_id")?.Value, out actorUserId);
-        queue = await Handler.GetQueueAsync();
+        await Reload();
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -64,7 +83,13 @@ else
 
     private string Comment(string requestId) => rejectComments.TryGetValue(requestId, out var c) ? c : "";
 
-    private void OnChanged() => _ = InvokeAsync(async () => { queue = await Handler.GetQueueAsync(); StateHasChanged(); });
+    private async Task Reload()
+    {
+        if (!string.IsNullOrEmpty(hrEmpNo)) vm = await Handler.GetQueueAsync(hrEmpNo);
+        foreach (var i in vm.Items) rejectComments.TryAdd(i.Request.RequestId, ""); // @bind reads this key during render
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () => { await Reload(); StateHasChanged(); });
 
     private async Task Decide(string requestId, bool approve)
     {
@@ -72,17 +97,17 @@ else
         busy = true;
         try
         {
-            var outcome = await Handler.DecideAsync(requestId, actorUserId, approve, Comment(requestId));
+            var outcome = await Handler.DecideAsync(requestId, hrEmpNo, actorUserId, approve, Comment(requestId));
             (message, alertClass) = outcome switch
             {
                 DecisionOutcome.Ok => ("Decision recorded.", "alert-success"),
                 DecisionOutcome.AlreadyDecided => ("That request had already been decided.", "alert-warning"),
                 DecisionOutcome.CommentRequired => ("A comment is required to reject.", "alert-warning"),
-                DecisionOutcome.Forbidden => ("You are not authorised to decide this request.", "alert-warning"),
+                DecisionOutcome.Forbidden => ("This request is not routed to you.", "alert-warning"),
                 _ => ("Request not found.", "alert-warning"),
             };
             rejectComments.Remove(requestId);
-            queue = await Handler.GetQueueAsync();
+            await Reload();
         }
         finally { busy = false; }
     }

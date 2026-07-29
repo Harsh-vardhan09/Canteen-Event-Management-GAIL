@@ -123,6 +123,7 @@ else
         pending = await Handler.GetPendingAsync(catererId);
         active = await Handler.GetActiveAsync(catererId);
         completed = await Handler.GetCompletedAsync(catererId);
+        foreach (var r in pending) declineComments.TryAdd(r.RequestId, ""); // @bind reads this key during render
     }
 
     private void OnChanged() => _ = InvokeAsync(async () => { await Reload(); StateHasChanged(); });
