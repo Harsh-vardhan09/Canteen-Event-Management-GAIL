@@ -10,59 +10,73 @@
 
 <PageTitle>Orders</PageTitle>
 
-<h1>Orders</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Orders</h1>
+</div>
 
 @if (message is not null)
 {
     <div class="alert @alertClass">@message</div>
 }
 
-<h4 class="mt-3">New requests</h4>
+<div class="page-header">
+    <h2 class="page-header__title">New requests</h2>
+</div>
 @if (pending.Count == 0)
 {
-    <p class="text-muted">No new requests to accept.</p>
+    <div class="empty-state">
+        <div class="empty-state__icon">✓</div>
+        <div class="empty-state__text">No new requests to accept.</div>
+    </div>
 }
 else
 {
     @foreach (var req in pending)
     {
-        <div class="card mb-3" style="max-width:760px">
-            <div class="card-header"><strong>@req.RequestId</strong></div>
-            <div class="card-body">
+        <div class="card mb-3">
+            <div class="card__header"><strong>@req.RequestId</strong></div>
+            <div class="card__body">
                 <RequestDetailView Request="req" />
-                <div class="d-flex gap-2 align-items-start mt-3">
-                    <button class="btn btn-sm btn-success" disabled="@busy" @onclick="() => Accept(req.RequestId)">Accept</button>
-                    <input class="form-control form-control-sm" style="width:16rem" placeholder="Reason (required to decline)"
+                <div class="form-row">
+                    <input class="form-field__input" placeholder="Reason (required to decline)"
                            @bind="declineComments[req.RequestId]" @bind:event="oninput" disabled="@busy" />
-                    <button class="btn btn-sm btn-outline-danger" disabled="@(busy || string.IsNullOrWhiteSpace(Comment(req.RequestId)))"
-                            @onclick="() => Decline(req.RequestId)">Decline</button>
+                    <div class="form-actions">
+                        <button class="btn btn--primary" disabled="@busy" @onclick="() => Accept(req.RequestId)">Accept</button>
+                        <button class="btn btn--danger" disabled="@(busy || string.IsNullOrWhiteSpace(Comment(req.RequestId)))"
+                                @onclick="() => Decline(req.RequestId)">Decline</button>
+                    </div>
                 </div>
             </div>
         </div>
     }
 }
 
-<h4 class="mt-4">In progress</h4>
+<div class="page-header">
+    <h2 class="page-header__title">In progress</h2>
+</div>
 @if (active.Count == 0)
 {
-    <p class="text-muted">No orders in progress.</p>
+    <div class="empty-state">
+        <div class="empty-state__icon">✓</div>
+        <div class="empty-state__text">No orders in progress.</div>
+    </div>
 }
 else
 {
     @foreach (var req in active)
     {
         var next = CatererOrdersHandler.Next(req.Status);
-        <div class="card mb-3" style="max-width:760px">
-            <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card mb-3">
+            <div class="card__header d-flex justify-content-between align-items-center">
                 <strong>@req.RequestId</strong>
                 <span class="badge @RequestStatusUi.Css(req.Status)">@req.Status</span>
             </div>
-            <div class="card-body">
+            <div class="card__body">
                 <RequestDetailView Request="req" />
                 @if (next is not null)
                 {
-                    <div class="mt-3">
-                        <button class="btn btn-sm btn-primary" disabled="@busy" @onclick="() => Advance(req.RequestId)">@AdvanceLabel(next.Value)</button>
+                    <div class="form-actions">
+                        <button class="btn btn--primary" disabled="@busy" @onclick="() => Advance(req.RequestId)">@AdvanceLabel(next.Value)</button>
                     </div>
                 }
             </div>
@@ -72,7 +86,9 @@ else
 
 @if (completed.Count > 0)
 {
-    <h4 class="mt-4">Completed</h4>
+    <div class="page-header">
+        <h2 class="page-header__title">Completed</h2>
+    </div>
     <ul>
         @foreach (var req in completed)
         {

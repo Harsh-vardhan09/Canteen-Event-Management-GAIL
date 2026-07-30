@@ -1,0 +1,30 @@
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-surface-alt);
+}
+
+.app-shell__sidebar {
+  flex-shrink: 0;
+}
+
+.app-shell__main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-shell__content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+@media (max-width: 639.98px) {
+  .app-shell__content {
+    padding: var(--space-4);
+  }
+}

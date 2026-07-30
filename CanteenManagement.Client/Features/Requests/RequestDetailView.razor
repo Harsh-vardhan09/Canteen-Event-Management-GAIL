@@ -1,21 +1,23 @@
 @* Read-only full detail of a request. Expects Includes: Initiator, Venue, Meals.Menu, Caterer, Vips, Items.Item. AssignedLead optional (shown if included). *@
 
-<dl class="row mb-2" style="max-width:720px">
-    <dt class="col-sm-3">Title</dt><dd class="col-sm-9">@Request.Title</dd>
-    <dt class="col-sm-3">Initiator</dt><dd class="col-sm-9">@Request.Initiator.EmpName (grade @Request.Initiator.Grade)</dd>
-    <dt class="col-sm-3">Date</dt><dd class="col-sm-9">@Request.EventDate.ToString("yyyy-MM-dd")</dd>
-    <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">@Request.Venue.VenueName</dd>
-    <dt class="col-sm-3">Caterer</dt><dd class="col-sm-9">@Request.Caterer.CatererName</dd>
+<dl class="detail-list">
+    <div class="detail-list__row"><dt class="detail-list__label">Title</dt><dd class="detail-list__value">@Request.Title</dd></div>
+    <div class="detail-list__row"><dt class="detail-list__label">Initiator</dt><dd class="detail-list__value">@Request.Initiator.EmpName (grade @Request.Initiator.Grade)</dd></div>
+    <div class="detail-list__row"><dt class="detail-list__label">Date</dt><dd class="detail-list__value">@Request.EventDate.ToString("yyyy-MM-dd")</dd></div>
+    <div class="detail-list__row"><dt class="detail-list__label">Venue</dt><dd class="detail-list__value">@Request.Venue.VenueName</dd></div>
+    <div class="detail-list__row"><dt class="detail-list__label">Caterer</dt><dd class="detail-list__value">@Request.Caterer.CatererName</dd></div>
     @if (Request.AssignedLead is not null)
     {
-        <dt class="col-sm-3">Approving lead</dt>
-        <dd class="col-sm-9">
-            @Request.AssignedLead.EmpName
-            @if (!string.IsNullOrWhiteSpace(Request.LeadOverrideReason))
-            {
-                <span class="text-muted">— chosen by initiator: @Request.LeadOverrideReason</span>
-            }
-        </dd>
+        <div class="detail-list__row">
+            <dt class="detail-list__label">Approving lead</dt>
+            <dd class="detail-list__value">
+                @Request.AssignedLead.EmpName
+                @if (!string.IsNullOrWhiteSpace(Request.LeadOverrideReason))
+                {
+                    <span class="text-muted">— chosen by initiator: @Request.LeadOverrideReason</span>
+                }
+            </dd>
+        </div>
     }
 </dl>
 
@@ -23,27 +25,54 @@
 @foreach (var m in Request.Meals.OrderBy(m => m.ServingTime))
 {
     var lines = Request.Items.Where(i => i.RequestMealId == m.RequestMealId).ToList();
-    <div class="mb-2" style="max-width:720px">
-        <div class="fw-bold">@m.Menu.MenuName — @m.ServingTime.ToString("HH:mm") (headcount @m.Headcount)</div>
-        <table class="table table-sm mb-0">
-            <thead><tr><th>Item</th><th>Size</th><th class="text-end">Qty</th><th class="text-end">Unit</th><th class="text-end">Line</th></tr></thead>
-            <tbody>
+    <div class="card mb-3">
+        <div class="card__header">@m.Menu.MenuName — @m.ServingTime.ToString("HH:mm") (headcount @m.Headcount)</div>
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Item</div>
+                        <div class="data-table__cell">Size</div>
+                        <div class="data-table__cell">Qty</div>
+                        <div class="data-table__cell">Unit</div>
+                        <div class="data-table__cell">Line</div>
+                    </div>
+                </div>
                 @foreach (var i in lines)
                 {
-                    <tr>
-                        <td>@i.Item.ItemName</td>
-                        <td>@i.Item.Size</td>
-                        <td class="text-end">@i.Quantity</td>
-                        <td class="text-end">@i.UnitPriceSnapshot.ToString("0.00")</td>
-                        <td class="text-end">@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</td>
-                    </tr>
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@i.Item.ItemName</div>
+                        <div class="data-table__cell">@i.Item.Size</div>
+                        <div class="data-table__cell">@i.Quantity</div>
+                        <div class="data-table__cell">@i.UnitPriceSnapshot.ToString("0.00")</div>
+                        <div class="data-table__cell">@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</div>
+                    </div>
                 }
-            </tbody>
-            <tfoot><tr><th colspan="4" class="text-end">Subtotal</th><th class="text-end">@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</th></tr></tfoot>
-        </table>
+                <div class="data-table__row">
+                    <div class="data-table__cell"><strong>Subtotal</strong></div>
+                    <div class="data-table__cell"></div>
+                    <div class="data-table__cell"></div>
+                    <div class="data-table__cell"></div>
+                    <div class="data-table__cell"><strong>@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</strong></div>
+                </div>
+            </div>
+            @foreach (var i in lines)
+            {
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Item</span><span>@i.Item.ItemName</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Size</span><span>@i.Item.Size</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Qty</span><span>@i.Quantity</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Unit</span><span>@i.UnitPriceSnapshot.ToString("0.00")</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Line</span><span>@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</span></div>
+                </div>
+            }
+            <div class="data-table__card-row">
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Subtotal</span><strong>@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</strong></div>
+            </div>
+        </div>
     </div>
 }
-<p class="mb-2" style="max-width:720px"><strong>Estimated cost: @Request.EstimatedCost.ToString("0.00")</strong></p>
+<p class="mb-2"><strong>Estimated cost: @Request.EstimatedCost.ToString("0.00")</strong></p>
 
 @if (Request.Vips.Count > 0)
 {

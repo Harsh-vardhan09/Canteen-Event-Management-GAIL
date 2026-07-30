@@ -1,43 +1,84 @@
 @page "/admin/venues"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject ManageVenuesHandler Handler
 
 <PageTitle>Manage venues</PageTitle>
 
-<h1>Venues</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Venues</h1>
+</div>
 
-<table class="table table-sm align-middle">
-    <thead><tr><th>Name &amp; location (edit inline)</th><th style="width:1%"></th></tr></thead>
-    <tbody>
+<div class="card mb-4">
+    <div class="card__body">
+        <div class="data-table">
+            <div class="data-table__head">
+                <div class="data-table__row">
+                    <div class="data-table__cell data-table__cell--shrink">Name &amp; location (edit inline)</div>
+                    <div class="data-table__cell"></div>
+                </div>
+            </div>
+            @foreach (var v in venues)
+            {
+                <div class="data-table__row">
+                    <div class="data-table__cell data-table__cell--shrink">
+                        <form method="post" action="/admin/venue/save" class="form-row">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="id" value="@v.VenueId" />
+                            <input name="name" value="@v.VenueName" class="form-field__input form-field__input--col-wide"
+                                   required />
+                            <input name="location" value="@v.Location"
+                                   class="form-field__input form-field__input--col-narrow" required />
+                            <button type="submit" class="btn btn--primary btn--sm">Save</button>
+                            <div class="data-table__cell">
+                                <PostButton Action="/admin/venue/delete" Label="Delete" Css="btn--danger"
+                                            Fields="@(new() { ["id"] = v.VenueId })" />
+                            </div>
+                        </form>
+
+                    </div>
+
+                </div>
+            }
+        </div>
         @foreach (var v in venues)
         {
-            <tr>
-                <td>
-                    <form method="post" action="/admin/venue/save" class="d-flex gap-2">
+            <div class="data-table__card-row">
+                <div class="data-table__card-row__field">
+                    <form method="post" action="/admin/venue/save" class="form-row">
                         <AntiforgeryToken />
                         <input type="hidden" name="id" value="@v.VenueId" />
-                        <input name="name" value="@v.VenueName" class="form-control form-control-sm" required />
-                        <input name="location" value="@v.Location" class="form-control form-control-sm" required />
-                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                        <input name="name" value="@v.VenueName" class="form-field__input form-field__input--col-wide"
+                               required />
+                        <input name="location" value="@v.Location" class="form-field__input form-field__input--col-narrow"
+                               required />
+                        <button type="submit" class="btn btn--primary btn--sm">Save</button>
                     </form>
-                </td>
-                <td>
-                    <PostButton Action="/admin/venue/delete" Label="Delete" Css="btn-outline-danger"
+                </div>
+                <div class="data-table__card-row__field">
+                    <PostButton Action="/admin/venue/delete" Label="Delete" Css="btn--danger"
                                 Fields="@(new() { ["id"] = v.VenueId })" />
-                </td>
-            </tr>
+                </div>
+            </div>
         }
-    </tbody>
-</table>
+    </div>
+</div>
 
-<h5 class="mt-4">Add venue</h5>
-<form method="post" action="/admin/venue/save" class="d-flex gap-2" style="max-width:640px">
-    <AntiforgeryToken />
-    <input type="hidden" name="id" value="0" />
-    <input name="name" class="form-control form-control-sm" placeholder="Name" required />
-    <input name="location" class="form-control form-control-sm" placeholder="Location" required />
-    <button type="submit" class="btn btn-sm btn-success">Add venue</button>
-</form>
+<div class="page-header">
+    <h2 class="page-header__title">Add venue</h2>
+</div>
+<div class="card">
+    <div class="card__body">
+        <form method="post" action="/admin/venue/save" class="form-row">
+            <AntiforgeryToken />
+            <input type="hidden" name="id" value="0" />
+            <input name="name" class="form-field__input form-field__input--col-wide" placeholder="Name" required />
+            <input name="location" class="form-field__input form-field__input--col-narrow" placeholder="Location"
+                   required />
+            <button type="submit" class="btn btn--primary btn--sm">Add venue</button>
+        </form>
+    </div>
+</div>
 
 @code {
     private List<Venue> venues = [];

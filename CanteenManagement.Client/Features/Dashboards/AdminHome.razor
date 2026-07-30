@@ -1,10 +1,14 @@
 @page "/admin"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject CanteenManagement.Client.Features.Admin.WorkflowSettings.WorkflowSettingsHandler WorkflowHandler
+@inject AdminHomeHandler DashboardHandler
 
 <PageTitle>Admin</PageTitle>
 
-<h1>Admin Home</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Admin Home</h1>
+</div>
 
 @if (noDesignatedHr)
 {
@@ -16,15 +20,108 @@
 }
 
 <AuthorizeView>
-    <p>Welcome, @context.User.Identity?.Name. The admin console arrives in a later module.</p>
+    <p class="mb-4">Welcome, @context.User.Identity?.Name.</p>
 </AuthorizeView>
+
+@if (stats is not null)
+{
+    <div class="grid grid--4-col mb-4">
+        <div class="stat-card">
+            <div class="stat-card__icon">🍽</div>
+            <div>
+                <div class="stat-card__value">@stats.PendingMenuApprovals</div>
+                <div class="stat-card__label">Pending menu approvals</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon">🏪</div>
+            <div>
+                <div class="stat-card__value">@stats.PendingCatererApprovals</div>
+                <div class="stat-card__label">Pending caterer approvals</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon">📋</div>
+            <div>
+                <div class="stat-card__value">@stats.OpenRequests</div>
+                <div class="stat-card__label">Open requests</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon">👥</div>
+            <div>
+                <div class="stat-card__value">@stats.ActiveEmployees</div>
+                <div class="stat-card__label">Active employees</div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="page-header">
+    <h2 class="page-header__title">Recent activity</h2>
+</div>
+@if (recentActivity is null || recentActivity.Count == 0)
+{
+    <div class="empty-state">
+        <div class="empty-state__icon">📋</div>
+        <div class="empty-state__text">No activity recorded yet.</div>
+    </div>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">When</div>
+                        <div class="data-table__cell">User</div>
+                        <div class="data-table__cell">Action</div>
+                        <div class="data-table__cell">Entity</div>
+                    </div>
+                </div>
+                @foreach (var a in recentActivity)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@a.When.ToString("yyyy-MM-dd HH:mm")</div>
+                        <div class="data-table__cell">@a.User</div>
+                        <div class="data-table__cell">@a.Action</div>
+                        <div class="data-table__cell">@a.EntityName</div>
+                    </div>
+                }
+            </div>
+            @foreach (var a in recentActivity)
+            {
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">When</span><span>@a.When.ToString("yyyy-MM-dd HH:mm")</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">User</span><span>@a.User</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Action</span><span>@a.Action</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Entity</span><span>@a.EntityName</span></div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="page-header">
+    <h2 class="page-header__title">Quick links</h2>
+</div>
+<div class="d-flex flex-wrap gap-2">
+    <a class="btn btn--secondary" href="/admin/approvals">Menu Approvals</a>
+    <a class="btn btn--secondary" href="/admin/requests">All Requests</a>
+    <a class="btn btn--secondary" href="/admin/mis">MIS Reports</a>
+</div>
 
 @code {
     private bool noDesignatedHr;
+    private AdminHomeStats? stats;
+    private List<RecentAuditRow>? recentActivity;
 
     protected override async Task OnInitializedAsync()
     {
         var vm = await WorkflowHandler.GetVmAsync();
         noDesignatedHr = vm.DesignatedEmpNo is null;
+        stats = await DashboardHandler.GetStatsAsync();
+        recentActivity = await DashboardHandler.GetRecentActivityAsync();
     }
 }

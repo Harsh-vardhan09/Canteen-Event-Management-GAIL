@@ -1,55 +1,104 @@
 @page "/admin/approvals"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject MenuApprovalsHandler Handler
 
 <PageTitle>Menu approvals</PageTitle>
 
-<h1>Menu approvals</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Menu approvals</h1>
+</div>
 
 @if (rows.Count == 0)
 {
-    <p class="text-muted">Nothing pending.</p>
+    <div class="empty-state">
+        <div class="empty-state__icon">✓</div>
+        <div class="empty-state__text">Nothing pending.</div>
+    </div>
 }
 else
 {
-    <table class="table table-sm align-middle">
-        <thead>
-            <tr><th>Caterer</th><th>Menu / Type</th><th>Item</th><th>Change</th><th>Actions</th></tr>
-        </thead>
-        <tbody>
+    <div class="card">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Caterer</div>
+                        <div class="data-table__cell">Menu / Type</div>
+                        <div class="data-table__cell">Item</div>
+                        <div class="data-table__cell">Change</div>
+                        <div class="data-table__cell">Actions</div>
+                    </div>
+                </div>
+                @foreach (var row in rows)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@row.CatererName</div>
+                        <div class="data-table__cell">@row.MenuName / @row.MenuTypeName</div>
+                        <div class="data-table__cell">@row.Item.ItemName @(string.IsNullOrEmpty(row.Item.Size) ? "" : $"({row.Item.Size})")</div>
+                        <div class="data-table__cell">
+                            @if (row.OldPrice is decimal old)
+                            {
+                                <span class="badge badge--info me-1">Price change</span>
+                                <span><s class="text-muted">@old.ToString("0.00")</s> &rarr; <strong>@row.Item.Price.ToString("0.00")</strong></span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--neutral me-1">New item</span>
+                                <span><strong>@row.Item.Price.ToString("0.00")</strong></span>
+                            }
+                        </div>
+                        <div class="data-table__cell">
+                            <div class="d-flex gap-2 align-items-center">
+                                <PostButton Action="/admin/approval" Label="Approve" Css="btn--primary"
+                                            Fields="@(new() { ["id"] = row.Item.ItemId, ["action"] = "approve" })" />
+                                <form method="post" action="/admin/approval" class="d-flex gap-1">
+                                    <AntiforgeryToken />
+                                    <input type="hidden" name="id" value="@row.Item.ItemId" />
+                                    <input type="hidden" name="action" value="reject" />
+                                    <input name="reason" class="form-field__input" placeholder="Reason" required />
+                                    <button type="submit" class="btn btn--danger btn--sm">Reject</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
             @foreach (var row in rows)
             {
-                <tr>
-                    <td>@row.CatererName</td>
-                    <td>@row.MenuName / @row.MenuTypeName</td>
-                    <td>@row.Item.ItemName @(string.IsNullOrEmpty(row.Item.Size) ? "" : $"({row.Item.Size})")</td>
-                    <td>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Caterer</span><span>@row.CatererName</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Menu / Type</span><span>@row.MenuName / @row.MenuTypeName</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Item</span><span>@row.Item.ItemName @(string.IsNullOrEmpty(row.Item.Size) ? "" : $"({row.Item.Size})")</span></div>
+                    <div class="data-table__card-row__field">
+                        <span class="data-table__card-row__label">Change</span>
                         @if (row.OldPrice is decimal old)
                         {
-                            <span class="badge text-bg-info me-1">Price change</span>
-                            <span><s class="text-muted">@old.ToString("0.00")</s> &rarr; <strong>@row.Item.Price.ToString("0.00")</strong></span>
+                            <span><span class="badge badge--info me-1">Price change</span> <s class="text-muted">@old.ToString("0.00")</s> &rarr; <strong>@row.Item.Price.ToString("0.00")</strong></span>
                         }
                         else
                         {
-                            <span class="badge text-bg-secondary me-1">New item</span>
-                            <span><strong>@row.Item.Price.ToString("0.00")</strong></span>
+                            <span><span class="badge badge--neutral me-1">New item</span> <strong>@row.Item.Price.ToString("0.00")</strong></span>
                         }
-                    </td>
-                    <td class="d-flex gap-2 align-items-center">
-                        <PostButton Action="/admin/approval" Label="Approve" Css="btn-success"
-                                    Fields="@(new() { ["id"] = row.Item.ItemId, ["action"] = "approve" })" />
-                        <form method="post" action="/admin/approval" class="d-flex gap-1">
-                            <AntiforgeryToken />
-                            <input type="hidden" name="id" value="@row.Item.ItemId" />
-                            <input type="hidden" name="action" value="reject" />
-                            <input name="reason" class="form-control form-control-sm" style="width:12rem" placeholder="Reason" required />
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
-                        </form>
-                    </td>
-                </tr>
+                    </div>
+                    <div class="data-table__card-row__field">
+                        <span class="data-table__card-row__label">Actions</span>
+                        <div class="d-flex gap-2 align-items-center">
+                            <PostButton Action="/admin/approval" Label="Approve" Css="btn--primary"
+                                        Fields="@(new() { ["id"] = row.Item.ItemId, ["action"] = "approve" })" />
+                            <form method="post" action="/admin/approval" class="d-flex gap-1">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="id" value="@row.Item.ItemId" />
+                                <input type="hidden" name="action" value="reject" />
+                                <input name="reason" class="form-field__input" placeholder="Reason" required />
+                                <button type="submit" class="btn btn--danger btn--sm">Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 }
 
 @code {

@@ -1,0 +1,5 @@
+.fs-lg { font-size: var(--fs-lg); }
+.fs-md { font-size: var(--fs-md); }
+.fs-sm { font-size: var(--fs-sm); }
+.fw-semibold { font-weight: var(--fw-semibold); }
+.fw-medium { font-weight: var(--fw-medium); }

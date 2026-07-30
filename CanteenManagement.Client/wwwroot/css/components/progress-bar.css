@@ -1,0 +1,14 @@
+.progress-bar-track {
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+
+.progress-bar-track__fill {
+  height: 100%;
+  width: var(--value, 0%);
+  background: var(--color-primary-500);
+  border-radius: var(--radius-full);
+  transition: width .3s ease;
+}

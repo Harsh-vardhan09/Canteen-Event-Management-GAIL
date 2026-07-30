@@ -1,0 +1,30 @@
+.detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.detail-list__row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.detail-list__label {
+  flex: 0 0 140px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text-muted);
+}
+
+.detail-list__value {
+  font-size: var(--fs-sm);
+  color: var(--color-text);
+}
+
+@media (max-width: 639px) {
+  .detail-list__row {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+}

@@ -1,29 +1,38 @@
 @page "/admin/mis"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject MisReportsHandler Handler
 
 <PageTitle>MIS reports</PageTitle>
 
-<h1>MIS reports</h1>
+<div class="page-header">
+    <h1 class="page-header__title">MIS reports</h1>
+</div>
 
-<form method="get" class="row g-2 align-items-end mb-3">
-    <div class="col-auto">
-        <label class="form-label small mb-0">Event from</label>
-        <input type="date" name="From" value="@From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+<form method="get" class="form-row mb-4">
+    <div class="form-field form-field--medium">
+        <label class="form-field__label">Event from</label>
+        <input type="date" name="From" value="@From?.ToString("yyyy-MM-dd")" class="form-field__input" />
     </div>
-    <div class="col-auto">
-        <label class="form-label small mb-0">to</label>
-        <input type="date" name="To" value="@To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    <div class="form-field form-field--medium">
+        <label class="form-field__label">to</label>
+        <input type="date" name="To" value="@To?.ToString("yyyy-MM-dd")" class="form-field__input" />
     </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-sm btn-primary">Apply</button>
-        <a href="/admin/mis" class="btn btn-sm btn-outline-secondary">Clear</a>
+    <div class="form-field">
+        <span class="form-field__label">&nbsp;</span>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn--primary btn--sm">Apply</button>
+            <a href="/admin/mis" class="btn btn--secondary btn--sm">Clear</a>
+        </div>
     </div>
-    <div class="col-auto ms-auto">
+    <div class="form-field ms-auto">
+        <span class="form-field__label">&nbsp;</span>
         @* Build the full URL in one expression: "...export.xlsx@Query" would be read by Razor as an email literal.
            data-enhance-nav="false" so Blazor doesn't intercept the file download as a page navigation. *@
-        <a class="btn btn-sm btn-success" href="@($"/admin/mis/export.xlsx{Query}")" data-enhance-nav="false" download>Export Excel</a>
-        <a class="btn btn-sm btn-outline-success" href="@($"/admin/mis/export.csv{Query}")" data-enhance-nav="false" download>Export CSV</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn--primary btn--sm" href="@($"/admin/mis/export.xlsx{Query}")" data-enhance-nav="false" download>Export Excel</a>
+            <a class="btn btn--secondary btn--sm" href="@($"/admin/mis/export.csv{Query}")" data-enhance-nav="false" download>Export CSV</a>
+        </div>
     </div>
 </form>
 
@@ -33,65 +42,181 @@
 }
 else
 {
-    <div class="row">
-        <div class="col-lg-6">
-            <h5>Request volume by status</h5>
-            @foreach (var s in report.ByStatus)
+    <div class="grid grid--2-col mb-4">
+        <div class="card">
+            <div class="card__header">Request volume by status</div>
+            <div class="card__body">
+                @foreach (var s in report.ByStatus)
+                {
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1"><span>@s.Key</span><span>@s.Count</span></div>
+                        <div class="progress-bar-track"><div class="progress-bar-track__fill" style="--value:@(Pct(s.Count))%"></div></div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card__header">Request volume by month</div>
+            <div class="card__body">
+                <div class="data-table mb-3">
+                    <div class="data-table__head">
+                        <div class="data-table__row"><div class="data-table__cell">Month</div><div class="data-table__cell">Count</div></div>
+                    </div>
+                    @foreach (var m in report.ByMonth)
+                    {
+                        <div class="data-table__row"><div class="data-table__cell">@m.Key</div><div class="data-table__cell">@m.Count</div></div>
+                    }
+                </div>
+                @foreach (var m in report.ByMonth)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Month</span><span>@m.Key</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Count</span><span>@m.Count</span></div>
+                    </div>
+                }
+
+                <div class="card__header mt-2">Meals booked by type</div>
+                <div class="data-table mb-2 mt-2">
+                    <div class="data-table__head">
+                        <div class="data-table__row"><div class="data-table__cell">Meal</div><div class="data-table__cell">Count</div></div>
+                    </div>
+                    @foreach (var m in report.ByMeal)
+                    {
+                        <div class="data-table__row"><div class="data-table__cell">@m.Key</div><div class="data-table__cell">@m.Count</div></div>
+                    }
+                </div>
+                @foreach (var m in report.ByMeal)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Meal</span><span>@m.Key</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Count</span><span>@m.Count</span></div>
+                    </div>
+                }
+                <p class="text-muted small mb-0">A multi-meal request is counted once per meal; cost is per request and not double-counted.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid--2-col mb-4">
+        <div class="card">
+            <div class="card__header">Cost by location</div>
+            <div class="card__body">
+                <div class="data-table">
+                    <div class="data-table__head">
+                        <div class="data-table__row"><div class="data-table__cell">Location</div><div class="data-table__cell">Count</div><div class="data-table__cell">Total</div><div class="data-table__cell">Avg</div></div>
+                    </div>
+                    @foreach (var x in report.ByLocation)
+                    {
+                        <div class="data-table__row"><div class="data-table__cell">@x.Key</div><div class="data-table__cell">@x.Count</div><div class="data-table__cell">@x.Total.ToString("0.00")</div><div class="data-table__cell">@x.Average.ToString("0.00")</div></div>
+                    }
+                </div>
+                @foreach (var x in report.ByLocation)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Location</span><span>@x.Key</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Count</span><span>@x.Count</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Total</span><span>@x.Total.ToString("0.00")</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Avg</span><span>@x.Average.ToString("0.00")</span></div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card__header">Cost by caterer</div>
+            <div class="card__body">
+                <div class="data-table">
+                    <div class="data-table__head">
+                        <div class="data-table__row"><div class="data-table__cell">Caterer</div><div class="data-table__cell">Count</div><div class="data-table__cell">Total</div><div class="data-table__cell">Avg</div></div>
+                    </div>
+                    @foreach (var x in report.ByCaterer)
+                    {
+                        <div class="data-table__row"><div class="data-table__cell">@x.Key</div><div class="data-table__cell">@x.Count</div><div class="data-table__cell">@x.Total.ToString("0.00")</div><div class="data-table__cell">@x.Average.ToString("0.00")</div></div>
+                    }
+                </div>
+                @foreach (var x in report.ByCaterer)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Caterer</span><span>@x.Key</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Count</span><span>@x.Count</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Total</span><span>@x.Total.ToString("0.00")</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Avg</span><span>@x.Average.ToString("0.00")</span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid--2-col mb-4">
+        <div class="card">
+            <div class="card__header">Approval turnaround (avg)</div>
+            <div class="card__body">
+                <div class="data-table">
+                    <div class="data-table__head">
+                        <div class="data-table__row"><div class="data-table__cell">Stage</div><div class="data-table__cell">Avg hours</div><div class="data-table__cell">Samples</div></div>
+                    </div>
+                    @foreach (var t in report.Turnarounds)
+                    {
+                        <div class="data-table__row"><div class="data-table__cell">@t.Stage</div><div class="data-table__cell">@(t.AvgHours?.ToString("0.0") ?? "—")</div><div class="data-table__cell">@t.Samples</div></div>
+                    }
+                </div>
+                @foreach (var t in report.Turnarounds)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Stage</span><span>@t.Stage</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Avg hours</span><span>@(t.AvgHours?.ToString("0.0") ?? "—")</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Samples</span><span>@t.Samples</span></div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card__header">VIP visits</div>
+            <div class="card__body">
+                <div class="data-table">
+                    <div class="data-table__head">
+                        <div class="data-table__row"><div class="data-table__cell">VIP</div><div class="data-table__cell">Visits</div><div class="data-table__cell">Associated cost</div></div>
+                    </div>
+                    @foreach (var v in report.Vips)
+                    {
+                        <div class="data-table__row"><div class="data-table__cell">@v.Vip</div><div class="data-table__cell">@v.Visits</div><div class="data-table__cell">@v.AssociatedCost.ToString("0.00")</div></div>
+                    }
+                </div>
+                @foreach (var v in report.Vips)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">VIP</span><span>@v.Vip</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Visits</span><span>@v.Visits</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Associated cost</span><span>@v.AssociatedCost.ToString("0.00")</span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">Caterer performance</div>
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row"><div class="data-table__cell">Caterer</div><div class="data-table__cell">Handled</div><div class="data-table__cell">Declined</div><div class="data-table__cell">Decline %</div><div class="data-table__cell">Avg rating</div></div>
+                </div>
+                @foreach (var c in report.CatererPerformance)
+                {
+                    <div class="data-table__row"><div class="data-table__cell">@c.Caterer</div><div class="data-table__cell">@c.Handled</div><div class="data-table__cell">@c.Declined</div><div class="data-table__cell">@c.DeclineRate.ToString("0.0")</div><div class="data-table__cell">@(c.AvgRating?.ToString("0.00") ?? "—")</div></div>
+                }
+            </div>
+            @foreach (var c in report.CatererPerformance)
             {
-                <div class="mb-1">
-                    <div class="d-flex justify-content-between small"><span>@s.Key</span><span>@s.Count</span></div>
-                    <div class="progress" style="height:14px"><div class="progress-bar" style="width:@Pct(s.Count)%"></div></div>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Caterer</span><span>@c.Caterer</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Handled</span><span>@c.Handled</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Declined</span><span>@c.Declined</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Decline %</span><span>@c.DeclineRate.ToString("0.0")</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Avg rating</span><span>@(c.AvgRating?.ToString("0.00") ?? "—")</span></div>
                 </div>
             }
         </div>
-        <div class="col-lg-6">
-            <h5>Request volume by month</h5>
-            <table class="table table-sm"><thead><tr><th>Month</th><th class="text-end">Count</th></tr></thead>
-                <tbody>@foreach (var m in report.ByMonth) { <tr><td>@m.Key</td><td class="text-end">@m.Count</td></tr> }</tbody>
-            </table>
-            <h5>Meals booked by type</h5>
-            <table class="table table-sm"><thead><tr><th>Meal</th><th class="text-end">Count</th></tr></thead>
-                <tbody>@foreach (var m in report.ByMeal) { <tr><td>@m.Key</td><td class="text-end">@m.Count</td></tr> }</tbody>
-            </table>
-            <p class="text-muted small">A multi-meal request is counted once per meal; cost is per request and not double-counted.</p>
-        </div>
     </div>
-
-    <div class="row">
-        <div class="col-lg-6">
-            <h5>Cost by location</h5>
-            <table class="table table-sm"><thead><tr><th>Location</th><th class="text-end">Count</th><th class="text-end">Total</th><th class="text-end">Avg</th></tr></thead>
-                <tbody>@foreach (var x in report.ByLocation) { <tr><td>@x.Key</td><td class="text-end">@x.Count</td><td class="text-end">@x.Total.ToString("0.00")</td><td class="text-end">@x.Average.ToString("0.00")</td></tr> }</tbody>
-            </table>
-        </div>
-        <div class="col-lg-6">
-            <h5>Cost by caterer</h5>
-            <table class="table table-sm"><thead><tr><th>Caterer</th><th class="text-end">Count</th><th class="text-end">Total</th><th class="text-end">Avg</th></tr></thead>
-                <tbody>@foreach (var x in report.ByCaterer) { <tr><td>@x.Key</td><td class="text-end">@x.Count</td><td class="text-end">@x.Total.ToString("0.00")</td><td class="text-end">@x.Average.ToString("0.00")</td></tr> }</tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-lg-6">
-            <h5>Approval turnaround (avg)</h5>
-            <table class="table table-sm"><thead><tr><th>Stage</th><th class="text-end">Avg hours</th><th class="text-end">Samples</th></tr></thead>
-                <tbody>@foreach (var t in report.Turnarounds) { <tr><td>@t.Stage</td><td class="text-end">@(t.AvgHours?.ToString("0.0") ?? "—")</td><td class="text-end">@t.Samples</td></tr> }</tbody>
-            </table>
-        </div>
-        <div class="col-lg-6">
-            <h5>VIP visits</h5>
-            <table class="table table-sm"><thead><tr><th>VIP</th><th class="text-end">Visits</th><th class="text-end">Associated cost</th></tr></thead>
-                <tbody>@foreach (var v in report.Vips) { <tr><td>@v.Vip</td><td class="text-end">@v.Visits</td><td class="text-end">@v.AssociatedCost.ToString("0.00")</td></tr> }</tbody>
-            </table>
-        </div>
-    </div>
-
-    <h5>Caterer performance</h5>
-    <table class="table table-sm" style="max-width:760px">
-        <thead><tr><th>Caterer</th><th class="text-end">Handled</th><th class="text-end">Declined</th><th class="text-end">Decline %</th><th class="text-end">Avg rating</th></tr></thead>
-        <tbody>@foreach (var c in report.CatererPerformance) { <tr><td>@c.Caterer</td><td class="text-end">@c.Handled</td><td class="text-end">@c.Declined</td><td class="text-end">@c.DeclineRate.ToString("0.0")</td><td class="text-end">@(c.AvgRating?.ToString("0.00") ?? "—")</td></tr> }</tbody>
-    </table>
 }
 
 @code {

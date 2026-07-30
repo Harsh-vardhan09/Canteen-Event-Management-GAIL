@@ -1,0 +1,109 @@
+.data-table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.data-table__head {
+  display: table-header-group;
+  background: var(--color-surface-alt);
+}
+
+.data-table__row {
+  display: table-row;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data-table__row:last-child {
+  border-bottom: none;
+}
+
+.data-table__cell {
+  display: table-cell;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--color-text);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.data-table__head .data-table__cell {
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+}
+
+/* When a cell hosts a form input (e.g. an inline-editable table), let the
+   input's own padding/height do the work instead of doubling up on padding. */
+.data-table__cell:has(.form-field__input) {
+  padding: var(--space-2);
+  white-space: normal;
+}
+
+/* An inline form in a cell is a single row of controls, not a stacked field:
+   drop the standalone field margin and centre the items, or the submit button
+   stretches to cover that margin and the input rides high in the row. */
+.data-table__cell .form-field,
+.data-table__card-row__field .form-field {
+  margin-bottom: 0;
+}
+
+.data-table__cell form {
+  align-items: center;
+}
+
+/* Trailing action column: shrink to its content and right-align, so the buttons
+   form one straight column no matter how each table sizes its other columns. */
+.data-table__cell--actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* Shrink a column to its content width, so the following column starts right
+   after it instead of being pushed to the far edge of a full-width table.
+   The inner row must stay on one line, or the cell collapses to min-content. */
+.data-table__cell--shrink {
+  width: 1%;
+}
+
+.data-table__cell--shrink .form-row {
+  flex-wrap: nowrap;
+}
+
+.data-table__card-row {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .data-table {
+    display: none;
+  }
+
+  .data-table__card-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    margin-bottom: var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .data-table__card-row__field {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--fs-sm);
+  }
+
+  .data-table__card-row__label {
+    color: var(--color-text-muted);
+    font-weight: var(--fw-medium);
+  }
+}

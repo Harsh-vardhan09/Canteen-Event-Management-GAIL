@@ -2,139 +2,86 @@
 @inject CanteenManagement.Client.Features.Approvals.HrQueue.HrQueueHandler HrHandler
 @inject CanteenManagement.Client.Features.Caterer.Orders.CatererOrdersHandler OrdersHandler
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="/">Canteen Management</a>
-    </div>
-</div>
-
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <AuthorizeView>
-            <Authorized>
-                <AuthorizeView Roles="Admin" Context="admin">
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin" Match="NavLinkMatch.All">
-                            <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Admin Home
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/caterers">
-                            <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Caterers
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/menus">
-                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Menus
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/approvals">
-                            <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> Menu Approvals
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/employees">
-                            <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Employees
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/workflow">
-                            <span class="bi bi-diagram-3-nav-menu" aria-hidden="true"></span> Workflow
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/venues">
-                            <span class="bi bi-geo-alt-fill-nav-menu" aria-hidden="true"></span> Venues
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/requests">
-                            <span class="bi bi-card-list-nav-menu" aria-hidden="true"></span> All Requests
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/mis">
-                            <span class="bi bi-bar-chart-fill-nav-menu" aria-hidden="true"></span> MIS Reports
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/admin/audit">
-                            <span class="bi bi-journal-text-nav-menu" aria-hidden="true"></span> Audit Trail
-                        </NavLink>
-                    </div>
-                </AuthorizeView>
-                <AuthorizeView Roles="Employee,Lead,HR" Context="employee">
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/requests/new">
-                            <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> New Request
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/requests/mine">
-                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> My Requests
-                        </NavLink>
-                    </div>
-                </AuthorizeView>
-                <AuthorizeView Policy="CanApproveAsLead" Context="lead">
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/approvals/lead">
-                            <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> Lead Approvals
-                            @if (leadCount > 0) { <span class="badge rounded-pill text-bg-danger ms-2">@leadCount</span> }
-                        </NavLink>
-                    </div>
-                </AuthorizeView>
-                <AuthorizeView Roles="HR" Context="hr">
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/approvals/hr">
-                            <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> HR Approvals
-                            @if (hrCount > 0) { <span class="badge rounded-pill text-bg-danger ms-2">@hrCount</span> }
-                        </NavLink>
-                    </div>
-                </AuthorizeView>
-                <AuthorizeView Roles="Caterer" Context="caterer">
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/caterer" Match="NavLinkMatch.All">
-                            <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Caterer Home
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/caterer/menu">
-                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> My Menu
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/caterer/orders">
-                            <span class="bi bi-cart-check-fill-nav-menu" aria-hidden="true"></span> Orders
-                            @if (catererCount > 0) { <span class="badge rounded-pill text-bg-danger ms-2">@catererCount</span> }
-                        </NavLink>
-                    </div>
-                </AuthorizeView>
-
-                <div class="nav-item px-3 mt-3">
-                    <span class="nav-link disabled text-white-50">@context.User.Identity?.Name</span>
-                </div>
-                <div class="nav-item px-3">
-                    <form method="post" action="/auth/logout">
-                        <AntiforgeryToken />
-                        <button type="submit" class="btn btn-link nav-link text-start">
-                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Sign out
-                        </button>
-                    </form>
-                </div>
-            </Authorized>
-            <NotAuthorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="/login">
-                        <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Sign in
-                    </NavLink>
-                </div>
-            </NotAuthorized>
-        </AuthorizeView>
-    </nav>
-</div>
+<nav class="sidebar__nav">
+    <AuthorizeView>
+        <Authorized>
+            <AuthorizeView Roles="Admin" Context="admin">
+                <div class="sidebar__section-title">Admin</div>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin" Match="NavLinkMatch.All" title="Admin Home">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Admin Home</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/caterers" title="Caterers">
+                    <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Caterers</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/menus" title="Menus">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Menus</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/approvals" title="Menu Approvals">
+                    <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Menu Approvals</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/employees" title="Employees">
+                    <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Employees</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/workflow" title="Workflow">
+                    <span class="bi bi-diagram-3-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Workflow</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/venues" title="Venues">
+                    <span class="bi bi-geo-alt-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Venues</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/requests" title="All Requests">
+                    <span class="bi bi-card-list-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">All Requests</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/mis" title="MIS Reports">
+                    <span class="bi bi-bar-chart-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">MIS Reports</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/admin/audit" title="Audit Trail">
+                    <span class="bi bi-journal-text-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Audit Trail</span>
+                </NavLink>
+            </AuthorizeView>
+            <AuthorizeView Roles="Employee,Lead,HR" Context="employee">
+                <div class="sidebar__section-title">Requests</div>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/requests/new" title="New Request">
+                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">New Request</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/requests/mine" title="My Requests">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">My Requests</span>
+                </NavLink>
+            </AuthorizeView>
+            <AuthorizeView Policy="CanApproveAsLead" Context="lead">
+                <div class="sidebar__section-title">Approvals</div>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/approvals/lead" title="Lead Approvals">
+                    <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Lead Approvals</span>
+                    @if (leadCount > 0) { <span class="badge badge--danger">@leadCount</span> }
+                </NavLink>
+            </AuthorizeView>
+            <AuthorizeView Roles="HR" Context="hr">
+                <div class="sidebar__section-title">Approvals</div>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/approvals/hr" title="HR Approvals">
+                    <span class="bi bi-check2-square-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">HR Approvals</span>
+                    @if (hrCount > 0) { <span class="badge badge--danger">@hrCount</span> }
+                </NavLink>
+            </AuthorizeView>
+            <AuthorizeView Roles="Caterer" Context="caterer">
+                <div class="sidebar__section-title">Caterer</div>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/caterer" Match="NavLinkMatch.All" title="Caterer Home">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Caterer Home</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/caterer/menu" title="My Menu">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">My Menu</span>
+                </NavLink>
+                <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/caterer/orders" title="Orders">
+                    <span class="bi bi-cart-check-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Orders</span>
+                    @if (catererCount > 0) { <span class="badge badge--danger">@catererCount</span> }
+                </NavLink>
+            </AuthorizeView>
+        </Authorized>
+        <NotAuthorized>
+            <NavLink class="sidebar__link" ActiveClass="sidebar__link--active" href="/login" title="Sign in">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> <span class="sidebar__link-text">Sign in</span>
+            </NavLink>
+        </NotAuthorized>
+    </AuthorizeView>
+</nav>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }

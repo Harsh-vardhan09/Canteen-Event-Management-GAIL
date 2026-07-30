@@ -1,0 +1,176 @@
+.form-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  justify-content: space-around;
+}
+
+.form-field--wide {
+  flex: 2 1 0;
+}
+
+.form-field__label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text);
+}
+
+.form-field__input {
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-base);
+  color: var(--color-text);
+  background: var(--color-surface);
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+@media (min-width: 1024px) {
+  .form-field__input {
+    height: 40px;
+  }
+}
+
+textarea.form-field__input {
+  height: auto;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  resize: vertical;
+}
+
+.form-field__input:focus {
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3px var(--color-primary-100);
+}
+
+.form-field__hint {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.form-field--error .form-field__input {
+  border-color: var(--color-danger-500);
+}
+
+.form-field--error .form-field__hint {
+  color: var(--color-danger-500);
+}
+
+.form-field--narrow {
+  flex: 0 0 auto;
+}
+
+.form-field--narrow .form-field__input {
+  max-width: 120px;
+}
+
+.form-field--medium {
+  flex: 0 0 auto;
+}
+
+.form-field--medium .form-field__input {
+  max-width: 160px;
+}
+
+/* Fixed-width variants for bare inputs used directly in a .form-row (no
+   .form-field wrapper/label) — keeps matching columns the same width across
+   separate forms, e.g. an inline-edit table row and an "add new" form below it. */
+.form-field__input--col-wide {
+  flex: 0 0 340px;
+}
+
+.form-field__input--col-narrow {
+  flex: 0 0 260px;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* Inside a row the spacing belongs to the row, not the field: a field's bottom
+   margin would be part of its margin box and push the centred content upward,
+   leaving buttons looking lower than the inputs they sit next to. */
+.form-row .form-field {
+  margin-bottom: 0;
+}
+
+@media (max-width: 639px) {
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-row .form-field,
+  .form-row .form-field--narrow,
+  .form-row .form-field--medium {
+    width: 100%;
+  }
+
+  .form-row .form-field__input--col-wide,
+  .form-row .form-field__input--col-narrow {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .form-row .form-field--narrow .form-field__input,
+  .form-row .form-field--medium .form-field__input {
+    max-width: none;
+  }
+}
+
+/* Pill-style checkbox: wraps a native checkbox + label text in a bordered,
+   rounded chip that highlights when checked. */
+.pill-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+
+.pill-checkbox:has(:checked) {
+  border-color: var(--color-primary-500);
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  font-weight: var(--fw-medium);
+}
+
+.pill-checkbox:has(:disabled) {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.pill-checkbox input {
+  accent-color: var(--color-primary-500);
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 639px) {
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+  }
+}

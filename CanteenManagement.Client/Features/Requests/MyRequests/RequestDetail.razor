@@ -1,4 +1,5 @@
 @page "/requests/view/{RequestId}"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Employee,Lead,HR,Admin")]
 @inject MyRequestsHandler Handler
 
@@ -12,86 +13,160 @@
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-center">
-        <h1 class="h3">@vm.Request.RequestId</h1>
-        <span class="badge fs-6 @RequestStatusUi.Css(vm.Request.Status)">@vm.Request.Status</span>
+    <div class="page-header">
+        <h1 class="page-header__title">@vm.Request.RequestId</h1>
+        <div class="page-header__actions">
+            <span class="badge fs-6 @RequestStatusUi.Css(vm.Request.Status)">@vm.Request.Status</span>
+        </div>
     </div>
 
-    <dl class="row" style="max-width:720px">
-        <dt class="col-sm-3">Title</dt><dd class="col-sm-9">@vm.Request.Title</dd>
-        <dt class="col-sm-3">Date</dt><dd class="col-sm-9">@vm.Request.EventDate.ToString("yyyy-MM-dd")</dd>
-        <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">@vm.VenueName</dd>
-        <dt class="col-sm-3">Caterer</dt><dd class="col-sm-9">@vm.CatererName</dd>
+    <dl class="detail-list">
+        <div class="detail-list__row"><dt class="detail-list__label">Title</dt><dd class="detail-list__value">@vm.Request.Title</dd></div>
+        <div class="detail-list__row"><dt class="detail-list__label">Date</dt><dd class="detail-list__value">@vm.Request.EventDate.ToString("yyyy-MM-dd")</dd></div>
+        <div class="detail-list__row"><dt class="detail-list__label">Venue</dt><dd class="detail-list__value">@vm.VenueName</dd></div>
+        <div class="detail-list__row"><dt class="detail-list__label">Caterer</dt><dd class="detail-list__value">@vm.CatererName</dd></div>
         @if (vm.Request.AssignedLead is not null)
         {
-            <dt class="col-sm-3">Approving lead</dt>
-            <dd class="col-sm-9">
-                @vm.Request.AssignedLead.EmpName
-                @if (!string.IsNullOrWhiteSpace(vm.Request.LeadOverrideReason))
-                {
-                    <span class="text-muted">— @vm.Request.LeadOverrideReason</span>
-                }
-            </dd>
+            <div class="detail-list__row">
+                <dt class="detail-list__label">Approving lead</dt>
+                <dd class="detail-list__value">
+                    @vm.Request.AssignedLead.EmpName
+                    @if (!string.IsNullOrWhiteSpace(vm.Request.LeadOverrideReason))
+                    {
+                        <span class="text-muted">— @vm.Request.LeadOverrideReason</span>
+                    }
+                </dd>
+            </div>
         }
     </dl>
 
-    <h5>Meals</h5>
+    <h2 class="mb-2">Meals</h2>
     @foreach (var m in vm.Request.Meals.OrderBy(m => m.ServingTime))
     {
         var lines = vm.Request.Items.Where(i => i.RequestMealId == m.RequestMealId).ToList();
-        <div class="mb-2" style="max-width:720px">
-            <div class="fw-bold">@m.Menu.MenuName — @m.ServingTime.ToString("HH:mm") (headcount @m.Headcount)</div>
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Item</th><th>Size</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Line total</th></tr></thead>
-                <tbody>
+        <div class="card mb-3">
+            <div class="card__header">@m.Menu.MenuName — @m.ServingTime.ToString("HH:mm") (headcount @m.Headcount)</div>
+            <div class="card__body">
+                <div class="data-table">
+                    <div class="data-table__head">
+                        <div class="data-table__row">
+                            <div class="data-table__cell">Item</div>
+                            <div class="data-table__cell">Size</div>
+                            <div class="data-table__cell">Qty</div>
+                            <div class="data-table__cell">Unit price</div>
+                            <div class="data-table__cell">Line total</div>
+                        </div>
+                    </div>
                     @foreach (var i in lines)
                     {
-                        <tr>
-                            <td>@i.Item.ItemName</td>
-                            <td>@i.Item.Size</td>
-                            <td class="text-end">@i.Quantity</td>
-                            <td class="text-end">@i.UnitPriceSnapshot.ToString("0.00")</td>
-                            <td class="text-end">@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</td>
-                        </tr>
+                        <div class="data-table__row">
+                            <div class="data-table__cell">@i.Item.ItemName</div>
+                            <div class="data-table__cell">@i.Item.Size</div>
+                            <div class="data-table__cell">@i.Quantity</div>
+                            <div class="data-table__cell">@i.UnitPriceSnapshot.ToString("0.00")</div>
+                            <div class="data-table__cell">@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</div>
+                        </div>
                     }
-                </tbody>
-                <tfoot><tr><th colspan="4" class="text-end">Subtotal</th><th class="text-end">@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</th></tr></tfoot>
-            </table>
+                    <div class="data-table__row">
+                        <div class="data-table__cell"><strong>Subtotal</strong></div>
+                        <div class="data-table__cell"></div>
+                        <div class="data-table__cell"></div>
+                        <div class="data-table__cell"></div>
+                        <div class="data-table__cell"><strong>@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</strong></div>
+                    </div>
+                </div>
+                @foreach (var i in lines)
+                {
+                    <div class="data-table__card-row">
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Item</span><span>@i.Item.ItemName</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Size</span><span>@i.Item.Size</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Qty</span><span>@i.Quantity</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Unit price</span><span>@i.UnitPriceSnapshot.ToString("0.00")</span></div>
+                        <div class="data-table__card-row__field"><span class="data-table__card-row__label">Line total</span><span>@((i.Quantity * i.UnitPriceSnapshot).ToString("0.00"))</span></div>
+                    </div>
+                }
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Subtotal</span><strong>@lines.Sum(i => i.Quantity * i.UnitPriceSnapshot).ToString("0.00")</strong></div>
+                </div>
+            </div>
         </div>
     }
-    <p style="max-width:720px"><strong>Estimated cost: @vm.Request.EstimatedCost.ToString("0.00")</strong></p>
+    <p><strong>Estimated cost: @vm.Request.EstimatedCost.ToString("0.00")</strong></p>
 
-    <h5>VIP guests</h5>
-    <table class="table table-sm" style="max-width:720px">
-        <thead><tr><th>Name</th><th>Designation</th><th>Organisation</th><th>Remarks</th></tr></thead>
-        <tbody>
+    <h2 class="mb-2">VIP guests</h2>
+    <div class="card mb-4">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Name</div>
+                        <div class="data-table__cell">Designation</div>
+                        <div class="data-table__cell">Organisation</div>
+                        <div class="data-table__cell">Remarks</div>
+                    </div>
+                </div>
+                @foreach (var v in vm.Vips)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@v.VipName</div>
+                        <div class="data-table__cell">@v.Designation</div>
+                        <div class="data-table__cell">@v.Organisation</div>
+                        <div class="data-table__cell">@v.Remarks</div>
+                    </div>
+                }
+            </div>
             @foreach (var v in vm.Vips)
             {
-                <tr><td>@v.VipName</td><td>@v.Designation</td><td>@v.Organisation</td><td>@v.Remarks</td></tr>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Name</span><span>@v.VipName</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Designation</span><span>@v.Designation</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Organisation</span><span>@v.Organisation</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Remarks</span><span>@v.Remarks</span></div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 
-    <h5>Approval trail</h5>
-    <table class="table table-sm" style="max-width:720px">
-        <thead><tr><th>Stage</th><th>Decision</th><th>By</th><th>When</th><th>Comment</th></tr></thead>
-        <tbody>
+    <h2 class="mb-2">Approval trail</h2>
+    <div class="card mb-4">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Stage</div>
+                        <div class="data-table__cell">Decision</div>
+                        <div class="data-table__cell">By</div>
+                        <div class="data-table__cell">When</div>
+                        <div class="data-table__cell">Comment</div>
+                    </div>
+                </div>
+                @foreach (var a in vm.Approvals)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@a.Stage</div>
+                        <div class="data-table__cell"><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></div>
+                        <div class="data-table__cell">@a.ActorName</div>
+                        <div class="data-table__cell">@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</div>
+                        <div class="data-table__cell">@a.Comment</div>
+                    </div>
+                }
+            </div>
             @foreach (var a in vm.Approvals)
             {
-                <tr>
-                    <td>@a.Stage</td>
-                    <td><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></td>
-                    <td>@a.ActorName</td>
-                    <td>@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</td>
-                    <td>@a.Comment</td>
-                </tr>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Stage</span><span>@a.Stage</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Decision</span><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">By</span><span>@a.ActorName</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">When</span><span>@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Comment</span><span>@a.Comment</span></div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 
     @if (vm.Review is not null)
     {
-        <h5>Review</h5>
+        <h2 class="mb-2">Review</h2>
         <p class="mb-1"><span class="text-warning fs-5">@Stars(vm.Review.Rating)</span> (@vm.Review.Rating / 5)</p>
         @if (!string.IsNullOrEmpty(vm.Review.Comment))
         {

@@ -1,36 +1,77 @@
 @page "/caterer"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Caterer")]
 @inject CatererHomeHandler Handler
 
 <PageTitle>Caterer</PageTitle>
 
-<h1>Caterer Home</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Caterer Home</h1>
+</div>
 <AuthorizeView>
-    <p>Welcome, @context.User.Identity?.Name.</p>
+    <p class="mb-4">Welcome, @context.User.Identity?.Name.</p>
 </AuthorizeView>
 
-<h5 class="mt-3">Reviews</h5>
+<h2 class="mb-3">Reviews</h2>
 @if (average is double avg)
 {
-    <p class="fs-5">Average rating: <span class="text-warning">@Stars((int)Math.Round(avg))</span> <strong>@avg.ToString("0.0")</strong> / 5 <span class="text-muted">(@reviews.Count review@(reviews.Count == 1 ? "" : "s"))</span></p>
-    <table class="table table-sm" style="max-width:640px">
-        <thead><tr><th>Request</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead>
-        <tbody>
+    <div class="grid grid--2-col mb-4">
+        <div class="stat-card">
+            <div class="stat-card__icon">★</div>
+            <div>
+                <div class="stat-card__value">@avg.ToString("0.0")</div>
+                <div class="stat-card__label">Average rating (@Stars((int)Math.Round(avg)))</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon">#</div>
+            <div>
+                <div class="stat-card__value">@reviews.Count</div>
+                <div class="stat-card__label">Review@(reviews.Count == 1 ? "" : "s")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">Recent Reviews</div>
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Request</div>
+                        <div class="data-table__cell">Rating</div>
+                        <div class="data-table__cell">Comment</div>
+                        <div class="data-table__cell">Date</div>
+                    </div>
+                </div>
+                @foreach (var r in reviews)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@r.RequestId</div>
+                        <div class="data-table__cell text-warning">@Stars(r.Rating)</div>
+                        <div class="data-table__cell">@r.Comment</div>
+                        <div class="data-table__cell">@r.CreatedDate.ToString("yyyy-MM-dd")</div>
+                    </div>
+                }
+            </div>
             @foreach (var r in reviews)
             {
-                <tr>
-                    <td>@r.RequestId</td>
-                    <td class="text-warning">@Stars(r.Rating)</td>
-                    <td>@r.Comment</td>
-                    <td>@r.CreatedDate.ToString("yyyy-MM-dd")</td>
-                </tr>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Request</span><span>@r.RequestId</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Rating</span><span class="text-warning">@Stars(r.Rating)</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Comment</span><span>@r.Comment</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Date</span><span>@r.CreatedDate.ToString("yyyy-MM-dd")</span></div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 }
 else
 {
-    <p class="text-muted">No reviews yet.</p>
+    <div class="empty-state">
+        <div class="empty-state__icon">★</div>
+        <div class="empty-state__text">No reviews yet.</div>
+    </div>
 }
 
 @code {

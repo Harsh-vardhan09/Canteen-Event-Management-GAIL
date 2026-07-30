@@ -13,87 +13,101 @@
     <div class="alert alert-success">
         <h4 class="alert-heading">Request submitted</h4>
         <p>Your request ID is <strong>@createdId</strong>. It is now <strong>@statusText</strong>.</p>
-        <a class="btn btn-primary" href="/requests/mine">View my requests</a>
-        <button class="btn btn-outline-secondary" @onclick="ResetForm">Create another</button>
+        <div class="form-actions">
+            <button class="btn btn--secondary" @onclick="ResetForm">Create another</button>
+            <a class="btn btn--primary" href="/requests/mine">View my requests</a>
+        </div>
     </div>
 }
 else
 {
-    <h1>New catering request</h1>
+    <div class="page-header">
+        <h1 class="page-header__title">New catering request</h1>
+    </div>
 
     @if (error is not null)
     {
         <div class="alert alert-danger">@error</div>
     }
 
-    <div class="row g-3" style="max-width:920px">
-        <div class="col-md-6">
-            <label class="form-label">Event title</label>
-            <input class="form-control" @bind="title" />
-        </div>
-        <div class="col-md-3">
-            <label class="form-label">Date</label>
-            <input type="date" class="form-control" @bind="eventDate" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Venue</label>
-            <select class="form-select" @bind="venueId">
-                <option value="0" disabled selected>Select venue…</option>
-                @foreach (var v in venues)
-                {
-                    <option value="@v.VenueId">@v.VenueName (@v.Location)</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Caterer</label>
-            <select class="form-select" @bind="catererId" @bind:after="OnCatererChangedAsync">
-                <option value="0" disabled selected>Select caterer…</option>
-                @foreach (var c in caterers)
-                {
-                    <option value="@c.CatererId">@c.CatererName</option>
-                }
-            </select>
-        </div>
-        <div class="col-12">
-            <label class="form-label d-block">Meals (select one or more — same caterer for all)</label>
-            @foreach (var p in panels)
-            {
-                <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="checkbox" id="meal-@p.Menu.MenuId"
-                           checked="@p.Selected" @onchange="e => ToggleMealAsync(p, (bool)e.Value!)"
-                           disabled="@(catererId == 0)" />
-                    <label class="form-check-label" for="meal-@p.Menu.MenuId">@p.Menu.MenuName</label>
+    <div class="card mb-4">
+        <div class="card__body">
+            <div class="form-row">
+                <div class="form-field form-field--wide">
+                    <label class="form-field__label">Event title</label>
+                    <input class="form-field__input" @bind="title" />
                 </div>
-            }
-            @if (catererId == 0)
-            {
-                <div class="form-text">Select a caterer first.</div>
-            }
-        </div>
-        <div class="col-md-6">
+                <div class="form-field form-field--medium">
+                    <label class="form-field__label">Date</label>
+                    <input type="date" class="form-field__input" @bind="eventDate" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-field">
+                    <label class="form-field__label">Venue</label>
+                    <select class="form-field__input" @bind="venueId">
+                        <option value="0" disabled selected>Select venue…</option>
+                        @foreach (var v in venues)
+                        {
+                            <option value="@v.VenueId">@v.VenueName (@v.Location)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-field__label">Caterer</label>
+                    <select class="form-field__input" @bind="catererId" @bind:after="OnCatererChangedAsync">
+                        <option value="0" disabled selected>Select caterer…</option>
+                        @foreach (var c in caterers)
+                        {
+                            <option value="@c.CatererId">@c.CatererName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="form-field">
+                <label class="form-field__label">Meals (select one or more — same caterer for all)</label>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var p in panels)
+                    {
+                        <label class="pill-checkbox" for="meal-@p.Menu.MenuId">
+                            <input type="checkbox" id="meal-@p.Menu.MenuId"
+                                   checked="@p.Selected" @onchange="e => ToggleMealAsync(p, (bool)e.Value!)"
+                                   disabled="@(catererId == 0)" />
+                            @p.Menu.MenuName
+                        </label>
+                    }
+                </div>
+                @if (catererId == 0)
+                {
+                    <div class="form-field__hint">Select a caterer first.</div>
+                }
+            </div>
             @if (skipLead)
             {
                 <div class="alert alert-info mb-0">Your grade allows direct submission to HR — no lead approval required.</div>
             }
             else
             {
-                <label class="form-label">Approving lead</label>
-                <select class="form-select" @bind="selectedLeadEmpNo">
-                    @if (defaultLeadEmpNo is null)
-                    {
-                        <option value="" disabled selected>Select a lead…</option>
-                    }
-                    @foreach (var l in leads)
-                    {
-                        <option value="@l.EmpNo">@l.EmpName — @l.EmpNo — @l.Designation@(l.EmpNo == defaultLeadEmpNo ? " (your reporting lead)" : "")</option>
-                    }
-                </select>
+                <div class="form-field">
+                    <label class="form-field__label">Approving lead</label>
+                    <select class="form-field__input" @bind="selectedLeadEmpNo">
+                        @if (defaultLeadEmpNo is null)
+                        {
+                            <option value="" disabled selected>Select a lead…</option>
+                        }
+                        @foreach (var l in leads)
+                        {
+                            <option value="@l.EmpNo">@l.EmpName — @l.EmpNo — @l.Designation@(l.EmpNo == defaultLeadEmpNo ? " (your reporting lead)" : "")</option>
+                        }
+                    </select>
+                </div>
                 @if (defaultLeadEmpNo is not null && selectedLeadEmpNo != defaultLeadEmpNo)
                 {
-                    <label class="form-label mt-2">Reason for selecting a different lead</label>
-                    <input class="form-control" @bind="leadReason" @bind:event="oninput"
-                           placeholder="e.g. Reporting lead on leave until 5 Aug" />
+                    <div class="form-field">
+                        <label class="form-field__label">Reason for selecting a different lead</label>
+                        <input class="form-field__input" @bind="leadReason" @bind:event="oninput"
+                               placeholder="e.g. Reporting lead on leave until 5 Aug" />
+                    </div>
                 }
             }
         </div>
@@ -101,20 +115,20 @@ else
 
     @foreach (var p in panels.Where(p => p.Selected))
     {
-        <div class="card mb-3 mt-3" style="max-width:720px">
-            <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card mb-3">
+            <div class="card__header d-flex justify-content-between align-items-center">
                 <strong>@p.Menu.MenuName</strong>
                 <span class="text-muted">Subtotal: @p.Subtotal.ToString("0.00")</span>
             </div>
-            <div class="card-body">
-                <div class="row g-2 mb-3">
-                    <div class="col-auto">
-                        <label class="form-label mb-0 small">Serving time</label>
-                        <input type="time" class="form-control form-control-sm" @bind="p.ServingTime" />
+            <div class="card__body">
+                <div class="form-row">
+                    <div class="form-field form-field--medium">
+                        <label class="form-field__label">Serving time</label>
+                        <input type="time" class="form-field__input" @bind="p.ServingTime" />
                     </div>
-                    <div class="col-auto">
-                        <label class="form-label mb-0 small">Headcount</label>
-                        <input type="number" min="1" class="form-control form-control-sm" style="width:6rem"
+                    <div class="form-field form-field--narrow">
+                        <label class="form-field__label">Headcount</label>
+                        <input type="number" min="1" class="form-field__input"
                                @bind="p.Headcount" @bind:event="oninput" />
                     </div>
                 </div>
@@ -134,8 +148,10 @@ else
                                     <li class="list-group-item d-flex align-items-center gap-2 py-1">
                                         <span class="flex-grow-1">@line.Name @(string.IsNullOrEmpty(line.Size) ? "" : $"({line.Size})")</span>
                                         <span class="text-muted">@line.Price.ToString("0.00")</span>
-                                        <input type="number" min="0" class="form-control form-control-sm" style="width:5rem"
-                                               @bind="line.Qty" @bind:event="oninput" />
+                                        <div class="form-field form-field--narrow mb-0">
+                                            <input type="number" min="0" class="form-field__input"
+                                                   @bind="line.Qty" @bind:event="oninput" />
+                                        </div>
                                     </li>
                                 }
                             </ul>
@@ -150,31 +166,53 @@ else
     {
         @if (TimeWarning is not null)
         {
-            <div class="alert alert-warning py-2" style="max-width:720px">@TimeWarning</div>
+            <div class="alert alert-warning py-2">@TimeWarning</div>
         }
         <p class="fs-5">Estimated total: <strong>@Total.ToString("0.00")</strong></p>
     }
 
-    <h5 class="mt-4">VIP guests</h5>
-    <table class="table table-sm align-middle" style="max-width:920px">
-        <thead><tr><th>Name</th><th>Designation</th><th>Organisation</th><th>Remarks</th><th></th></tr></thead>
-        <tbody>
+    <div class="page-header">
+        <h2 class="page-header__title">VIP guests</h2>
+    </div>
+    <div class="card mb-3">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Name</div>
+                        <div class="data-table__cell">Designation</div>
+                        <div class="data-table__cell">Organisation</div>
+                        <div class="data-table__cell">Remarks</div>
+                        <div class="data-table__cell"></div>
+                    </div>
+                </div>
+                @foreach (var vip in vips)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell"><input class="form-field__input" @bind="vip.Name" /></div>
+                        <div class="data-table__cell"><input class="form-field__input" @bind="vip.Designation" /></div>
+                        <div class="data-table__cell"><input class="form-field__input" @bind="vip.Organisation" /></div>
+                        <div class="data-table__cell"><input class="form-field__input" @bind="vip.Remarks" /></div>
+                        <div class="data-table__cell"><button class="btn btn--danger btn--sm" @onclick="() => vips.Remove(vip)">Remove</button></div>
+                    </div>
+                }
+            </div>
             @foreach (var vip in vips)
             {
-                <tr>
-                    <td><input class="form-control form-control-sm" @bind="vip.Name" /></td>
-                    <td><input class="form-control form-control-sm" @bind="vip.Designation" /></td>
-                    <td><input class="form-control form-control-sm" @bind="vip.Organisation" /></td>
-                    <td><input class="form-control form-control-sm" @bind="vip.Remarks" /></td>
-                    <td><button class="btn btn-sm btn-outline-danger" @onclick="() => vips.Remove(vip)">Remove</button></td>
-                </tr>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Name</span><input class="form-field__input" @bind="vip.Name" /></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Designation</span><input class="form-field__input" @bind="vip.Designation" /></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Organisation</span><input class="form-field__input" @bind="vip.Organisation" /></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Remarks</span><input class="form-field__input" @bind="vip.Remarks" /></div>
+                    <div class="data-table__card-row__field"><button class="btn btn--danger btn--sm" @onclick="() => vips.Remove(vip)">Remove</button></div>
+                </div>
             }
-        </tbody>
-    </table>
-    <button class="btn btn-sm btn-outline-secondary" @onclick="() => vips.Add(new())">Add VIP</button>
+            <button class="btn btn--secondary btn--sm mt-2" @onclick="() => vips.Add(new())">Add VIP</button>
+        </div>
+    </div>
 
-    <div class="mt-4">
-        <button class="btn btn-success" @onclick="SubmitAsync" disabled="@submitting">Submit request</button>
+    <div class="form-actions">
+        <button class="btn btn--primary" @onclick="SubmitAsync" disabled="@submitting">Submit request</button>
     </div>
 }
 

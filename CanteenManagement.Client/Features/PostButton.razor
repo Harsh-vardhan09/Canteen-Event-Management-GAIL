@@ -5,13 +5,13 @@
     {
         <input type="hidden" name="@kv.Key" value="@kv.Value" />
     }
-    <button type="submit" class="btn btn-sm @Css" @attributes="Extra">@Label</button>
+    <button type="submit" class="btn btn--sm @Css" @attributes="Extra">@Label</button>
 </form>
 
 @code {
     [Parameter, EditorRequired] public string Action { get; set; } = "";
     [Parameter] public Dictionary<string, object?> Fields { get; set; } = [];
     [Parameter] public string Label { get; set; } = "";
-    [Parameter] public string Css { get; set; } = "btn-primary";
+    [Parameter] public string Css { get; set; } = "btn--primary";
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Extra { get; set; }
 }

@@ -1,4 +1,5 @@
 @page "/admin/requests/view/{RequestId}"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject AllRequestsHandler Handler
 
@@ -11,9 +12,11 @@
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-center">
-        <h1 class="h3">@detail.Request.RequestId</h1>
-        <span class="badge fs-6 @RequestStatusUi.Css(detail.Request.Status)">@detail.Request.Status</span>
+    <div class="page-header">
+        <h1 class="page-header__title">@detail.Request.RequestId</h1>
+        <div class="page-header__actions">
+            <span class="badge fs-6 @RequestStatusUi.Css(detail.Request.Status)">@detail.Request.Status</span>
+        </div>
     </div>
 
     @if (Msg is not null)
@@ -32,83 +35,131 @@ else
         <p class="mb-1">Assigned HR: <strong>@(detail.AssignedHrName ?? "(unassigned)")</strong></p>
     }
 
-    <h5 class="mt-3">Approval trail</h5>
-    <table class="table table-sm" style="max-width:760px">
-        <thead><tr><th>Stage</th><th>Decision</th><th>By</th><th>When</th><th>Comment</th></tr></thead>
-        <tbody>
+    <h2 class="mt-3 mb-2">Approval trail</h2>
+    <div class="card mb-4">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">Stage</div>
+                        <div class="data-table__cell">Decision</div>
+                        <div class="data-table__cell">By</div>
+                        <div class="data-table__cell">When</div>
+                        <div class="data-table__cell">Comment</div>
+                    </div>
+                </div>
+                @foreach (var a in detail.Trail)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@a.Stage</div>
+                        <div class="data-table__cell"><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></div>
+                        <div class="data-table__cell">@a.Actor</div>
+                        <div class="data-table__cell">@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</div>
+                        <div class="data-table__cell">@a.Comment</div>
+                    </div>
+                }
+            </div>
             @foreach (var a in detail.Trail)
             {
-                <tr>
-                    <td>@a.Stage</td>
-                    <td><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></td>
-                    <td>@a.Actor</td>
-                    <td>@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</td>
-                    <td>@a.Comment</td>
-                </tr>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Stage</span><span>@a.Stage</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Decision</span><span class="badge @RequestStatusUi.Css(a.Decision)">@a.Decision</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">By</span><span>@a.Actor</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">When</span><span>@(a.DecidedOn?.ToString("yyyy-MM-dd HH:mm"))</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Comment</span><span>@a.Comment</span></div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 
-    <h5 class="mt-3">Audit history</h5>
-    <table class="table table-sm" style="max-width:900px">
-        <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
-        <tbody>
+    <h2 class="mt-3 mb-2">Audit history</h2>
+    <div class="card mb-4">
+        <div class="card__body">
+            <div class="data-table">
+                <div class="data-table__head">
+                    <div class="data-table__row">
+                        <div class="data-table__cell">When</div>
+                        <div class="data-table__cell">User</div>
+                        <div class="data-table__cell">Action</div>
+                        <div class="data-table__cell">Details</div>
+                    </div>
+                </div>
+                @foreach (var a in detail.Audit)
+                {
+                    <div class="data-table__row">
+                        <div class="data-table__cell">@a.When.ToString("yyyy-MM-dd HH:mm")</div>
+                        <div class="data-table__cell">@a.User</div>
+                        <div class="data-table__cell">@a.Action</div>
+                        <div class="data-table__cell">@a.Details</div>
+                    </div>
+                }
+            </div>
             @foreach (var a in detail.Audit)
             {
-                <tr>
-                    <td>@a.When.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td>@a.User</td>
-                    <td>@a.Action</td>
-                    <td>@a.Details</td>
-                </tr>
+                <div class="data-table__card-row">
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">When</span><span>@a.When.ToString("yyyy-MM-dd HH:mm")</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">User</span><span>@a.User</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Action</span><span>@a.Action</span></div>
+                    <div class="data-table__card-row__field"><span class="data-table__card-row__label">Details</span><span>@a.Details</span></div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 
     @if (detail.Request.Status == RequestStatus.PendingLead && detail.Leads.Count > 0)
     {
-        <h5 class="mt-3">Reassign approving lead</h5>
-        <form method="post" action="/admin/requests/reassign-lead" class="d-flex gap-2 flex-wrap" style="max-width:760px">
+        <h2 class="mt-3 mb-2">Reassign approving lead</h2>
+        <form method="post" action="/admin/requests/reassign-lead" class="form-row mb-4">
             <AntiforgeryToken />
             <input type="hidden" name="requestId" value="@detail.Request.RequestId" />
-            <select name="newLeadEmpNo" class="form-select form-select-sm" style="width:20rem" required>
-                <option value="" disabled selected>Choose lead…</option>
-                @foreach (var l in detail.Leads)
-                {
-                    <option value="@l.EmpNo">@l.EmpName — @l.EmpNo — @l.Designation</option>
-                }
-            </select>
-            <input name="reason" class="form-control form-control-sm" style="width:18rem" placeholder="Reason (required)" required />
-            <button type="submit" class="btn btn-sm btn-primary">Reassign lead</button>
+            <div class="form-field">
+                <select name="newLeadEmpNo" class="form-field__input" required>
+                    <option value="" disabled selected>Choose lead…</option>
+                    @foreach (var l in detail.Leads)
+                    {
+                        <option value="@l.EmpNo">@l.EmpName — @l.EmpNo — @l.Designation</option>
+                    }
+                </select>
+            </div>
+            <div class="form-field">
+                <input name="reason" class="form-field__input" placeholder="Reason (required)" required />
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm">Reassign lead</button>
         </form>
     }
 
     @if (detail.Request.Status == RequestStatus.PendingHR && detail.HrUsers.Count > 0)
     {
-        <h5 class="mt-3">Reassign HR</h5>
-        <form method="post" action="/admin/requests/reassign-hr" class="d-flex gap-2 flex-wrap" style="max-width:760px">
+        <h2 class="mt-3 mb-2">Reassign HR</h2>
+        <form method="post" action="/admin/requests/reassign-hr" class="form-row mb-4">
             <AntiforgeryToken />
             <input type="hidden" name="requestId" value="@detail.Request.RequestId" />
-            <select name="newHrEmpNo" class="form-select form-select-sm" style="width:20rem" required>
-                <option value="" disabled selected>Choose HR…</option>
-                @foreach (var h in detail.HrUsers)
-                {
-                    <option value="@h.EmpNo">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
-                }
-            </select>
-            <input name="reason" class="form-control form-control-sm" style="width:18rem" placeholder="Reason (required)" required />
-            <button type="submit" class="btn btn-sm btn-primary">Reassign</button>
+            <div class="form-field">
+                <select name="newHrEmpNo" class="form-field__input" required>
+                    <option value="" disabled selected>Choose HR…</option>
+                    @foreach (var h in detail.HrUsers)
+                    {
+                        <option value="@h.EmpNo">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-field">
+                <input name="reason" class="form-field__input" placeholder="Reason (required)" required />
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm">Reassign</button>
         </form>
     }
 
     @if (Cancellable)
     {
-        <h5 class="mt-3 text-danger">Cancel this request</h5>
-        <form method="post" action="/admin/requests/cancel" class="d-flex gap-2" style="max-width:640px">
+        <h2 class="mt-3 mb-2 text-danger">Cancel this request</h2>
+        <form method="post" action="/admin/requests/cancel" class="form-row mb-4">
             <AntiforgeryToken />
             <input type="hidden" name="requestId" value="@detail.Request.RequestId" />
-            <input name="reason" class="form-control form-control-sm" placeholder="Reason (required)" required />
-            <button type="submit" class="btn btn-sm btn-danger">Cancel request</button>
+            <div class="form-field">
+                <input name="reason" class="form-field__input" placeholder="Reason (required)" required />
+            </div>
+            <button type="submit" class="btn btn--danger btn--sm">Cancel request</button>
         </form>
     }
 

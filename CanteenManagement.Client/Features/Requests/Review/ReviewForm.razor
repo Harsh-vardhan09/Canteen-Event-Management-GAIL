@@ -1,10 +1,13 @@
 @page "/requests/review/{RequestId}"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Employee,Lead,HR")]
 @inject ReviewHandler Handler
 
 <PageTitle>Review @RequestId</PageTitle>
 
-<h1 class="h3">Review @RequestId</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Review @RequestId</h1>
+</div>
 
 @if (request is null)
 {
@@ -32,27 +35,35 @@ else
     {
         <div class="alert alert-danger">Couldn't save the review (@Err). Please try again.</div>
     }
-    <form method="post" action="/requests/review" style="max-width:560px">
-        <AntiforgeryToken />
-        <input type="hidden" name="requestId" value="@RequestId" />
-        <div class="mb-3">
-            <label class="form-label d-block">Rating</label>
-            @for (var i = 1; i <= 5; i++)
-            {
-                var val = i;
-                <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="rating" id="r@val" value="@val" required />
-                    <label class="form-check-label" for="r@val">@val</label>
+    <div class="card">
+        <div class="card__body">
+            <form method="post" action="/requests/review">
+                <AntiforgeryToken />
+                <input type="hidden" name="requestId" value="@RequestId" />
+                <div class="form-field">
+                    <label class="form-field__label">Rating</label>
+                    <div class="d-flex gap-3">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            var val = i;
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="rating" id="r@val" value="@val" required />
+                                <label class="form-check-label" for="r@val">@val</label>
+                            </div>
+                        }
+                    </div>
                 </div>
-            }
+                <div class="form-field">
+                    <label class="form-field__label">Comment</label>
+                    <textarea name="comment" class="form-field__input" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <a class="btn btn--secondary" href="/requests/mine">Cancel</a>
+                    <button type="submit" class="btn btn--primary">Submit review</button>
+                </div>
+            </form>
         </div>
-        <div class="mb-3">
-            <label class="form-label">Comment</label>
-            <textarea name="comment" class="form-control" rows="3"></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary">Submit review</button>
-        <a class="btn btn-outline-secondary" href="/requests/mine">Cancel</a>
-    </form>
+    </div>
 }
 
 @code {

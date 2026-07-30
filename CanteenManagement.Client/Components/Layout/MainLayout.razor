@@ -1,19 +1,41 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@inject SidebarState SidebarState
+@inject NavigationManager Nav
+@implements IDisposable
 
-<div class="page">
-    <div class="sidebar">
+<div class="app-shell">
+    <div class="@BackdropCssClass" @onclick="SidebarState.Close"></div>
+
+    <aside class="@SidebarCssClass" tabindex="-1" @ref="sidebarRef" @onkeydown="HandleSidebarKeyDown">
+        <button type="button" class="sidebar__collapse-toggle" @onclick="SidebarState.ToggleCollapsed" aria-label="@CollapseToggleLabel">
+            @CollapseToggleGlyph
+        </button>
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+    <div class="app-shell__main">
+        <header class="topbar">
+            <button type="button" class="topbar__toggle" @ref="toggleButtonRef" @onclick="SidebarState.ToggleOpen" aria-label="Toggle navigation">
+                <span class="bi bi-list-nav-menu" aria-hidden="true"></span>
+            </button>
+            <span class="topbar__title">Canteen Management</span>
+            <div class="topbar__user">
+                <AuthorizeView>
+                    <Authorized>
+                        <span>@context.User.Identity?.Name</span>
+                        <form method="post" action="/auth/logout">
+                            <AntiforgeryToken />
+                            <button type="submit" class="btn btn--ghost btn--sm">Sign out</button>
+                        </form>
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+        </header>
 
-        <article class="content px-4">
+        <main class="app-shell__content" inert="@SidebarState.IsOpen">
             @Body
-        </article>
-    </main>
+        </main>
+    </div>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -21,3 +43,65 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private ElementReference sidebarRef;
+    private ElementReference toggleButtonRef;
+    private bool wasOpen;
+
+    private string BackdropCssClass => SidebarState.IsOpen
+        ? "sidebar-backdrop sidebar-backdrop--visible"
+        : "sidebar-backdrop";
+
+    private string SidebarCssClass
+    {
+        get
+        {
+            var css = "app-shell__sidebar sidebar";
+            if (SidebarState.IsOpen) css += " sidebar--open";
+            if (SidebarState.IsCollapsed) css += " sidebar--collapsed";
+            return css;
+        }
+    }
+
+    private string CollapseToggleLabel => SidebarState.IsCollapsed ? "Expand navigation" : "Collapse navigation";
+    private string CollapseToggleGlyph => SidebarState.IsCollapsed ? "›" : "‹";
+
+    protected override void OnInitialized()
+    {
+        SidebarState.OnChange += StateHasChanged;
+        Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (SidebarState.IsOpen && !wasOpen)
+        {
+            await sidebarRef.FocusAsync();
+        }
+        else if (!SidebarState.IsOpen && wasOpen)
+        {
+            await toggleButtonRef.FocusAsync();
+        }
+        wasOpen = SidebarState.IsOpen;
+    }
+
+    private void HandleSidebarKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            SidebarState.Close();
+        }
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        SidebarState.Close();
+    }
+
+    public void Dispose()
+    {
+        SidebarState.OnChange -= StateHasChanged;
+        Nav.LocationChanged -= HandleLocationChanged;
+    }
+}

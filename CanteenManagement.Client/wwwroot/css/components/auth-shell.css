@@ -1,0 +1,21 @@
+.auth-shell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-5);
+  background: var(--color-primary-50);
+}
+
+.auth-shell__inner {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-shell__brand {
+  margin-bottom: var(--space-5);
+  text-align: center;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--color-primary-700);
+}

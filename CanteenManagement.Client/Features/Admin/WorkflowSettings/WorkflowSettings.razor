@@ -1,11 +1,14 @@
 @page "/admin/workflow"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @using CanteenManagement.Shared.Common
 @inject WorkflowSettingsHandler Handler
 
 <PageTitle>Workflow settings</PageTitle>
 
-<h1>Catering approval routing</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Catering approval routing</h1>
+</div>
 
 @if (Msg is not null)
 {
@@ -18,23 +21,37 @@
 }
 else
 {
-    <div class="card mb-4" style="max-width:640px">
-        <div class="card-body">
-            <h5 class="card-title">Currently designated HR</h5>
+    <div class="routing-flow">
+        <div class="routing-flow__node">Employee</div>
+        <div class="routing-flow__connector"></div>
+        <div class="routing-flow__node">Lead</div>
+        <div class="routing-flow__connector"></div>
+        <div class="routing-flow__node">HR</div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card__header">Currently designated HR</div>
+        <div class="card__body">
             @if (vm.DesignatedEmpNo is null)
             {
                 <p class="text-danger mb-1"><strong>None configured.</strong> Catering requests cannot route to HR until you set one.</p>
             }
             else
             {
-                <p class="fs-4 mb-1">@vm.DesignatedName <span class="text-muted fs-6">(@vm.DesignatedEmpNo)</span></p>
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <div class="avatar-circle">👤</div>
+                    <div>
+                        <div class="fs-lg fw-semibold">@vm.DesignatedName</div>
+                        <span class="badge badge--neutral">@vm.DesignatedEmpNo</span>
+                    </div>
+                </div>
                 @if (vm.BackupEmpNo is not null)
                 {
                     <p class="mb-1">Backup: <strong>@vm.BackupName</strong> <span class="text-muted">(@vm.BackupEmpNo)</span></p>
                 }
                 @if (vm.UpdatedOn is not null)
                 {
-                    <p class="text-muted mb-0">Last changed @vm.UpdatedOn.Value.ToString("yyyy-MM-dd HH:mm")@(vm.UpdatedByName is not null ? $" by {vm.UpdatedByName}" : "").</p>
+                    <p class="text-muted small mb-0">🕐 Last changed @vm.UpdatedOn.Value.ToString("yyyy-MM-dd HH:mm")@(vm.UpdatedByName is not null ? $" by {vm.UpdatedByName}" : "").</p>
                 }
             }
         </div>
@@ -46,37 +63,45 @@ else
     }
     else
     {
-        <form method="post" action="/admin/workflow/save" style="max-width:640px">
-            <AntiforgeryToken />
-            <div class="mb-3">
-                <label class="form-label">Designated HR</label>
-                <select name="designatedEmpNo" class="form-select">
-                    <option value="">— none —</option>
-                    @foreach (var h in vm.HrUsers)
-                    {
-                        <option value="@h.EmpNo" selected="@(h.EmpNo == vm.DesignatedEmpNo)">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
-                    }
-                </select>
+        <div class="card">
+            <div class="card__body">
+                <form method="post" action="/admin/workflow/save">
+                    <AntiforgeryToken />
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label class="form-field__label">Designated HR</label>
+                            <select name="designatedEmpNo" class="form-field__input">
+                                <option value="">— none —</option>
+                                @foreach (var h in vm.HrUsers)
+                                {
+                                    <option value="@h.EmpNo" selected="@(h.EmpNo == vm.DesignatedEmpNo)">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-field__label">Backup HR (optional, must be a different person)</label>
+                            <select name="backupEmpNo" class="form-field__input">
+                                <option value="">— none —</option>
+                                @foreach (var h in vm.HrUsers)
+                                {
+                                    <option value="@h.EmpNo" selected="@(h.EmpNo == vm.BackupEmpNo)">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="reassignInFlight" value="true" id="reassign" />
+                        <label class="form-check-label" for="reassign">
+                            Also reassign the @vm.InFlightPendingHr in-flight request(s) currently pending HR to the new designated HR.
+                            Leave unchecked to keep them with whoever they were assigned to.
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn--primary btn--sm">Save routing</button>
+                    </div>
+                </form>
             </div>
-            <div class="mb-3">
-                <label class="form-label">Backup HR (optional, must be a different person)</label>
-                <select name="backupEmpNo" class="form-select">
-                    <option value="">— none —</option>
-                    @foreach (var h in vm.HrUsers)
-                    {
-                        <option value="@h.EmpNo" selected="@(h.EmpNo == vm.BackupEmpNo)">@h.EmpName — @h.Designation, @h.Location (@h.EmpNo)</option>
-                    }
-                </select>
-            </div>
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="reassignInFlight" value="true" id="reassign" />
-                <label class="form-check-label" for="reassign">
-                    Also reassign the @vm.InFlightPendingHr in-flight request(s) currently pending HR to the new designated HR.
-                    Leave unchecked to keep them with whoever they were assigned to.
-                </label>
-            </div>
-            <button type="submit" class="btn btn-primary">Save routing</button>
-        </form>
+        </div>
     }
 }
 

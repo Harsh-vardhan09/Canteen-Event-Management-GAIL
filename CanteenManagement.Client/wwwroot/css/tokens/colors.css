@@ -1,0 +1,10 @@
+:root {
+  --color-primary-50:#f4edfc; --color-primary-100:#e4d1f7; --color-primary-300:#b17fe8;
+  --color-primary-500:#6a2fb0; --color-primary-600:#5a2695; --color-primary-700:#481d78;
+  --color-surface:#ffffff; --color-surface-alt:#f7f5fb; --color-border:#e6e1ee;
+  --color-text:#1f1533; --color-text-muted:#6b6478;
+  --color-success-500:#1f9d55; --color-success-100:#e3f6ea;
+  --color-warning-500:#d99a1b; --color-warning-100:#fbf0da;
+  --color-danger-500:#d63447; --color-danger-100:#fbe3e6;
+  --color-info-500:#2b8ad6; --color-info-100:#e3f1fb;
+}

@@ -1,19 +1,22 @@
 @page "/admin/requests"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject AllRequestsHandler Handler
 
 <PageTitle>All requests</PageTitle>
 
-<h1>All requests</h1>
+<div class="page-header">
+    <h1 class="page-header__title">All requests</h1>
+</div>
 
-<form method="get" class="row g-2 align-items-end mb-3">
-    <div class="col-auto">
-        <label class="form-label small mb-0">Request ID</label>
-        <input name="RequestId" value="@RequestId" class="form-control form-control-sm" placeholder="REQ-…" />
+<form method="get" class="form-row mb-4">
+    <div class="form-field">
+        <label class="form-field__label">Request ID</label>
+        <input name="RequestId" value="@RequestId" class="form-field__input" placeholder="REQ-…" />
     </div>
-    <div class="col-auto">
-        <label class="form-label small mb-0">Status</label>
-        <select name="Status" value="@Status" class="form-select form-select-sm">
+    <div class="form-field form-field--medium">
+        <label class="form-field__label">Status</label>
+        <select name="Status" value="@Status" class="form-field__input">
             <option value="">Any</option>
             @foreach (var s in Enum.GetNames<RequestStatus>())
             {
@@ -21,9 +24,9 @@
             }
         </select>
     </div>
-    <div class="col-auto">
-        <label class="form-label small mb-0">Caterer</label>
-        <select name="CatererId" class="form-select form-select-sm">
+    <div class="form-field form-field--medium">
+        <label class="form-field__label">Caterer</label>
+        <select name="CatererId" class="form-field__input">
             <option value="">Any</option>
             @foreach (var c in caterers)
             {
@@ -31,42 +34,69 @@
             }
         </select>
     </div>
-    <div class="col-auto">
-        <label class="form-label small mb-0">Initiator</label>
-        <input name="Initiator" value="@Initiator" class="form-control form-control-sm" placeholder="name or emp no" />
+    <div class="form-field">
+        <label class="form-field__label">Initiator</label>
+        <input name="Initiator" value="@Initiator" class="form-field__input" placeholder="name or emp no" />
     </div>
-    <div class="col-auto">
-        <label class="form-label small mb-0">Event from</label>
-        <input type="date" name="From" value="@From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    <div class="form-field form-field--medium">
+        <label class="form-field__label">Event from</label>
+        <input type="date" name="From" value="@From?.ToString("yyyy-MM-dd")" class="form-field__input" />
     </div>
-    <div class="col-auto">
-        <label class="form-label small mb-0">to</label>
-        <input type="date" name="To" value="@To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    <div class="form-field form-field--medium">
+        <label class="form-field__label">to</label>
+        <input type="date" name="To" value="@To?.ToString("yyyy-MM-dd")" class="form-field__input" />
     </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
-        <a href="/admin/requests" class="btn btn-sm btn-outline-secondary">Clear</a>
+    <div class="form-field">
+        <span class="form-field__label">&nbsp;</span>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn--primary btn--sm">Filter</button>
+            <a href="/admin/requests" class="btn btn--secondary btn--sm">Clear</a>
+        </div>
     </div>
 </form>
 
-<p class="text-muted">@rows.Count result(s)</p>
-<table class="table table-sm align-middle">
-    <thead><tr><th>Request ID</th><th>Event date</th><th>Initiator</th><th>Caterer</th><th class="text-end">Est. cost</th><th>Status</th><th></th></tr></thead>
-    <tbody>
+<p class="text-muted mb-2">@rows.Count result(s)</p>
+<div class="card">
+    <div class="card__body">
+        <div class="data-table">
+            <div class="data-table__head">
+                <div class="data-table__row">
+                    <div class="data-table__cell">Request ID</div>
+                    <div class="data-table__cell">Event date</div>
+                    <div class="data-table__cell">Initiator</div>
+                    <div class="data-table__cell">Caterer</div>
+                    <div class="data-table__cell">Est. cost</div>
+                    <div class="data-table__cell">Status</div>
+                    <div class="data-table__cell"></div>
+                </div>
+            </div>
+            @foreach (var r in rows)
+            {
+                <div class="data-table__row">
+                    <div class="data-table__cell">@r.RequestId</div>
+                    <div class="data-table__cell">@r.EventDate.ToString("yyyy-MM-dd")</div>
+                    <div class="data-table__cell">@r.Initiator</div>
+                    <div class="data-table__cell">@r.Caterer</div>
+                    <div class="data-table__cell">@r.EstimatedCost.ToString("0.00")</div>
+                    <div class="data-table__cell"><span class="badge @RequestStatusUi.Css(r.Status)">@r.Status</span></div>
+                    <div class="data-table__cell"><a class="btn btn--secondary btn--sm" href="/admin/requests/view/@r.RequestId">Open</a></div>
+                </div>
+            }
+        </div>
         @foreach (var r in rows)
         {
-            <tr>
-                <td>@r.RequestId</td>
-                <td>@r.EventDate.ToString("yyyy-MM-dd")</td>
-                <td>@r.Initiator</td>
-                <td>@r.Caterer</td>
-                <td class="text-end">@r.EstimatedCost.ToString("0.00")</td>
-                <td><span class="badge @RequestStatusUi.Css(r.Status)">@r.Status</span></td>
-                <td><a class="btn btn-sm btn-outline-primary" href="/admin/requests/view/@r.RequestId">Open</a></td>
-            </tr>
+            <div class="data-table__card-row">
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Request ID</span><span>@r.RequestId</span></div>
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Event date</span><span>@r.EventDate.ToString("yyyy-MM-dd")</span></div>
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Initiator</span><span>@r.Initiator</span></div>
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Caterer</span><span>@r.Caterer</span></div>
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Est. cost</span><span>@r.EstimatedCost.ToString("0.00")</span></div>
+                <div class="data-table__card-row__field"><span class="data-table__card-row__label">Status</span><span class="badge @RequestStatusUi.Css(r.Status)">@r.Status</span></div>
+                <div class="data-table__card-row__field"><a class="btn btn--secondary btn--sm" href="/admin/requests/view/@r.RequestId">Open</a></div>
+            </div>
         }
-    </tbody>
-</table>
+    </div>
+</div>
 
 @code {
     [SupplyParameterFromQuery] public string? RequestId { get; set; }

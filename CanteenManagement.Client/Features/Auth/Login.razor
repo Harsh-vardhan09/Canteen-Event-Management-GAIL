@@ -3,10 +3,9 @@
 
 <PageTitle>Sign in</PageTitle>
 
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h5 class="card-title mb-3">Sign in</h5>
-
+<div class="card">
+    <div class="card__header">Sign in</div>
+    <div class="card__body">
         @if (Message is not null)
         {
             <div class="alert @AlertClass" role="alert">@Message</div>
@@ -14,15 +13,17 @@
 
         <form method="post" action="/auth/login">
             <AntiforgeryToken />
-            <div class="mb-3">
-                <label class="form-label">Username</label>
-                <input name="username" class="form-control" required autofocus />
+            <div class="form-field">
+                <label class="form-field__label">Username</label>
+                <input name="username" class="form-field__input" required autofocus />
             </div>
-            <div class="mb-3">
-                <label class="form-label">Password</label>
-                <input name="password" type="password" class="form-control" required />
+            <div class="form-field">
+                <label class="form-field__label">Password</label>
+                <input name="password" type="password" class="form-field__input" required />
             </div>
-            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary btn--full">Sign in</button>
+            </div>
         </form>
 
         <hr />

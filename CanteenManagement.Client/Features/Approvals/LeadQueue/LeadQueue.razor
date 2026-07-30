@@ -9,7 +9,9 @@
 
 <PageTitle>Lead approvals</PageTitle>
 
-<h1>Lead approval queue</h1>
+<div class="page-header">
+    <h1 class="page-header__title">Lead approval queue</h1>
+</div>
 
 @if (message is not null)
 {
@@ -18,28 +20,33 @@
 
 @if (queue.Count == 0)
 {
-    <p class="text-muted">No requests are waiting for your approval.</p>
+    <div class="empty-state">
+        <div class="empty-state__icon">✓</div>
+        <div class="empty-state__text">No requests are waiting for your approval.</div>
+    </div>
 }
 else
 {
     @foreach (var req in queue)
     {
-        <div class="card mb-3" style="max-width:760px">
-            <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card mb-3">
+            <div class="card__header d-flex justify-content-between align-items-center">
                 <strong>@req.RequestId</strong>
                 @if (!string.IsNullOrWhiteSpace(req.LeadOverrideReason))
                 {
-                    <span class="badge text-bg-info">Assigned by initiator — @req.LeadOverrideReason</span>
+                    <span class="badge badge--info">Assigned by initiator — @req.LeadOverrideReason</span>
                 }
             </div>
-            <div class="card-body">
+            <div class="card__body">
                 <RequestDetailView Request="req" />
-                <div class="d-flex gap-2 align-items-start mt-3">
-                    <button class="btn btn-sm btn-success" disabled="@busy" @onclick="() => Decide(req.RequestId, true)">Approve</button>
-                    <input class="form-control form-control-sm" style="width:16rem" placeholder="Reason (required to reject)"
+                <div class="form-row">
+                    <input class="form-field__input" placeholder="Reason (required to reject)"
                            @bind="rejectComments[req.RequestId]" @bind:event="oninput" disabled="@busy" />
-                    <button class="btn btn-sm btn-outline-danger" disabled="@(busy || string.IsNullOrWhiteSpace(Comment(req.RequestId)))"
-                            @onclick="() => Decide(req.RequestId, false)">Reject</button>
+                    <div class="form-actions">
+                        <button class="btn btn--primary" disabled="@busy" @onclick="() => Decide(req.RequestId, true)">Approve</button>
+                        <button class="btn btn--danger" disabled="@(busy || string.IsNullOrWhiteSpace(Comment(req.RequestId)))"
+                                @onclick="() => Decide(req.RequestId, false)">Reject</button>
+                    </div>
                 </div>
             </div>
         </div>
